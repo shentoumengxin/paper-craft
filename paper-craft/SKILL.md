@@ -50,6 +50,7 @@ Before and after examples for each step are in `reference/prose.md`. Read them o
 - **Smallest sufficient change** when revising. Sentences that pass stay word for word.
 - **Claims at the strength of the evidence.** Give the number, the comparison, and the setting.
 - A real contrast between two facts of the paper is content and is written as a contrast. A staged contrast against a position nobody holds is removed.
+- **No unprompted hedge or weakness.** Write a limitation, caveat, or "further work is needed" only when the task asks for that section, or when the author's own notes state it as a fact. Noticing a possible weakness while drafting something else is not grounds to add a sentence about it into the paper. Raise it to the author, outside the paper text, instead.
 
 ## Tools
 
