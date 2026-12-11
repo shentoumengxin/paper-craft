@@ -1,0 +1,205 @@
+{
+ "id": "collabllm",
+ "title": "CollabLLM: From Passive Responders to Active Collaborators",
+ "venue": "ICML 2025 Outstanding Paper",
+ "archetype": "method paper with a new training objective: names a training-deployment mismatch (next-turn rewards vs. multiturn goals), defines a forward-looking reward that closes it, then validates on simulated benchmarks, ablations, a zero-shot transfer test, and a large real-user study",
+ "claim": "Training LLMs with rewards that estimate a response's effect on the rest of the conversation, computed by simulating future user turns, makes them actively collaborate and improves task success, efficiency, and user satisfaction.",
+ "skeleton": [
+  "Abstract",
+  "1. Introduction",
+  "2. Problem Formulation",
+  "  ¶ Key Motivations.",
+  "3. Unified Collaborative LLM Training",
+  "3.1. Multiturn-aware Rewards",
+  "3.1.1. Conversation-level Reward Function",
+  "3.1.2. Forward Sampling",
+  "  ¶ User Simulator:.",
+  "3.2. Optimization & Synthetic Datasets",
+  "4. Experimental Setup",
+  "  ¶ MediumDocEdit-Chat:",
+  "  ¶ BigCodeBench-Chat:",
+  "  ¶ MATH-Chat:",
+  "  ¶ Fine-tuning CollabLLMs.",
+  "  ¶ Baselines.",
+  "5. Results of Simulated Experiments",
+  "  ¶ Prompt engineering is helpful, but limited in terms of performance gains and flexibility.",
+  "  ¶ CollabLLM improves task performance, efficiency, and engagement.",
+  "5.1. Ablations on Reward Mechanisms (Figure 4)",
+  "5.2. Case Study (Figure 5 & 6)",
+  "5.3. Model Generalization (Table 2)",
+  "6. Real-world User Study",
+  "  ¶ Setup.",
+  "  ¶ Quantitative Results (Figure 7).",
+  "  ¶ Qualitative Results (Table 3).",
+  "7. Related Work",
+  "  ¶ Non-collaborative LLM training.",
+  "  ¶ Prompting techniques for multiturn interaction.",
+  "  ¶ Learning-based methods for multiturn interaction.",
+  "  ¶ User simulators for enhancing AI systems.",
+  "8. Conclusion",
+  "Acknowledgments",
+  "Impact Statement",
+  "App A. Supplementary Discussion",
+  "App B. Experimental Details",
+  "App C. Safety Evaluation",
+  "App D. Prompts",
+  "App E. Question Template and Example on Abg-CoQA",
+  "App F. User Study"
+ ],
+ "style_notes": [
+  {
+   "observation": "Results paragraphs open with a bold lead-in that is itself the takeaway sentence, followed by the numbers that support it.",
+   "example": "CollabLLM improves task performance, efficiency, and engagement."
+  },
+  {
+   "observation": "Headings and lead-ins name the exhibit that carries the evidence, so the reader knows which figure or table to look at before reading the prose.",
+   "example": "5.1. Ablations on Reward Mechanisms (Figure 4)"
+  },
+  {
+   "observation": "Headline gains are reported as averaged relative percentages against the strongest baseline, several metrics packed into one sentence.",
+   "example": "CollabLLM achieves 18.5% superior task-specific performance, 13.3% more efficient conversations, and 46.3% enhanced interactivity compared to the best baselines."
+  },
+  {
+   "observation": "One concrete running example (writing an article) is reused across the motivation and method sections to ground each abstract claim.",
+   "example": "For example, consider a task where the user’s goal g is to write an engaging article."
+  },
+  {
+   "observation": "Findings inside a paragraph are flagged with short sentence-initial markers such as Interestingly and Notably, used to separate a surprising result from the expected one.",
+   "example": "Interestingly, MR assigns significantly higher rewards to B, especially at w = 2 and w = 3, since the response obtains useful information and provide a precise answer within the future interaction window."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "Large Language Models are typically trained with next-turn rewards, limiting their ability to optimize for long-term interaction. As a result, they often respond passively to ambiguous or open-ended user requests, failing to help users reach their ultimate intents and leading to inefficient conversations. To address these limitations, we introduce CollabLLM, a novel and general training framework that enhances multiturn human-LLM collaboration. Its key innovation is a collaborative simulation that estimates the long-term contribution of responses using Multiturn-aware Rewards. By reinforcement fine-tuning these rewards, CollabLLM goes beyond responding to user requests, and actively uncovers user intent and offers insightful suggestions—a key step towards more human-centered AI. We also devise a multiturn interaction benchmark with three challenging tasks such as document creation. CollabLLM significantly outperforms our baselines with averages of 18.5% higher task performance and 46.3% improved interactivity by LLM judges. Finally, we conduct a large user study with 201 judges, where CollabLLM increases user satisfaction by 17.6% and reduces user spent time by 10.4%.",
+   "does": "Moves in a fixed order: training-objective flaw, observable symptom, the method and its one key innovation, the benchmark, then two layers of numbers (automatic, then human). Each sentence does one job, so the abstract doubles as an outline of the paper."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "Modern Large Language Models (LLMs) excel at generating high-quality single-turn responses when given well-specified inputs. However, real-world users often do not fully articulate their intents and sometimes initiate conversations with an imprecise understanding of their own needs (Taylor, 1968). As a result, users routinely refine their requests post hoc through iterative corrections, which can increase frustration, hinder effective task completion, and reduce conversational efficiency (Amershi et al., 2019; Zamfirescu-Pereira et al., 2023; Wang et al., 2024; Kim et al., 2024). Therefore, an open problem is to train models that actively guide users in clarifying and refining their intents, and helps them achieve their goals. This key challenge would improve user satisfaction and efficiency and streamline human-LLM interactions—especially as LLMs are being applied to real-world tasks that are increasingly complex and open-ended.",
+   "does": "Grants the field its strength under an idealized condition, then shows the condition fails in practice and traces the consequences in a causal chain (However, As a result, Therefore) that ends in a named open problem. The concession makes the gap feel like a hidden assumption rather than an attack."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 2",
+   "text": "A notable limitation of established fine-tuning techniques, such as Reinforcement Learning from Human Feedback (RLHF) (Ouyang et al., 2022), is that they primarily reward LLMs for immediate, single-turn responses, reducing their incentive to seek clarification or assist users in refining their intents or preferences. As a result, commonly used LLMs tend to prioritize direct answers, even though seeking additional context would enhance task completion and increase user satisfaction (Kim et al., 2024).",
+   "does": "Locates the cause of the observed behavior in the training objective itself, then states the behavioral symptom that follows. Naming the incentive the standard method creates turns a vague complaint into a mechanism the proposed method can target."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 3",
+   "text": "Here we introduce CollabLLM, a novel and general training framework that improves the ability of LLMs to effectively collaborate with humans in multiturn scenarios (Gao et al., 2019; Balog & Zhai, 2023; Rahmani et al., 2023). The key innovation of CollabLLM is to promote LLMs’ forward-looking behavior that leads to long-term collaboration gains (Figure 1). We introduce a collaborative simulation module that samples future conversations with users to estimate the long-term impact of model responses across multiple turns, a measure we term the Multiturn-aware Reward (MR). The MR function evaluates responses by incorporating both extrinsic metrics, such as task-specific success, and intrinsic metrics, such as efficiency, to holistically assess collaboration quality (cf. Section 3). By fine-tuning with RL algorithms (Rafailov et al., 2023; Schulman et al., 2017) on MRs, CollabLLM promotes responses that lead to better task completion and efficiency in later conversation stages. As shown in Figure 2b, the fine-tuned model goes beyond simply responding to user requests in Figure 2a—it actively collaborates by asking follow-up questions about the writing tone, generating targeted content about the role of optimism, and offering insightful suggestions such as adding anecdotes.",
+   "does": "States the one key innovation before any component, coins the central term inside the sentence that describes what it measures, and closes with a side-by-side figure example that shows the new behavior concretely. The reader gets idea, name, mechanism, and a picture in one paragraph."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, paragraph 5",
+   "text": "Moreover, we perform a large-scale and real-world user study with 201 Amazon Mechanical Turkers (MTurkers), who are asked to write documents with the help of anonymous AI assistants, either CollabLLM or non-collaboratively trained LLMs. CollabLLM achieves impressive improvement with 17.6% increase in user satisfaction and yield user time savings of 10.4% on average. The qualitative analysis from MTurkers confirms our observations: non-collaboratively-trained LLMs passively agree with users, while CollabLLM actively provide insightful questions and suggestions to guide writing processes.",
+   "does": "Summarizes the strongest evidence tier (real users) with study size, the two headline numbers, and a one-line qualitative contrast. Pairing quantitative and qualitative findings in the introduction pre-empts the objection that simulated gains may not reach people."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 2, paragraph 1",
+   "text": "In contrast to many existing tasks that are single-turn and require no human involvement beyond the initial query, our problem formulation reflects a real-world setting in which a user’s underlying (implicit) goal is defined as g in a multiturn conversational task. The conversation unfolds over multiple turns tj = {uj, mj}, where uj is the user input and mj is the model’s response at each turn j = 1, . . . , K, where K is the number of turns in the conversation.",
+   "does": "Opens the formulation by contrasting it with the standard setting, then introduces only the symbols the method needs, each defined in the same sentence it appears. The hidden goal variable is introduced first because the whole method optimizes toward it."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 3.1, formal definition of MR",
+   "text": "More specifically, we define the Multiturn-aware Reward: Multiturn-aware Reward (MR): The multiturn-aware reward for model response mj at the j-th turn is given by: $$\\mathrm{MR}(m_j \\mid th_j, g) = \\mathbb{E}_{t_j^f \\sim P(t_{j+1:K} \\mid th_j \\cup \\{m_j\\})} R^*(th_j \\cup \\{m_j\\} \\cup t_j^f \\mid g) = \\mathbb{E}_{t_j^f \\sim P(t_j^f \\mid t_{1:j})} R^*(t_{1:j} \\cup t_j^f \\mid g), \\quad (1)$$ where t1:j denotes the conversation history up to and including the j-th turn, and tfj = tj+1:K represents the forward trajectory of turns following the j-th turn. The distribution P (tfj | t1:j ) models the possible forward conversations conditioned on the prior conversation history.",
+   "does": "Gives the named concept a set-off definition label, a single expectation formula, and a gloss of every new symbol right after. Writing the reward as an expectation over future turns makes the informal idea (judge a reply by what it leads to) exact in one line."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 3.1.1, paragraph 1 and first bullet",
+   "text": "We approximate the conversation-level reward R∗ (t | g) with a combination of extrinsic (goal-specific) and intrinsic (goal-agnostic) metrics: $$R^*(t \\mid g) \\simeq R_{\\text{ext}}(t, g) + R_{\\text{int}}(t), \\quad (2)$$ where Rext (t, g) focuses on task success, and Rint (t) evaluates user experience including efficiency and engagement. • Extrinsic Reward Rext (t, g) measures how well the conversation achieves the user’s goal g. Formally: $$R_{\\text{ext}}(t, g) = S(\\mathrm{Extract}(t), y_g), \\quad (3)$$ where Extract(t) extracts the final solution or response from the conversation t, especially for tasks requiring revisions or multi-step answers. yg is the reference solution for the goal g, e.g., the ground truth solution for a math problem. And S(·, ·) evaluates task-specific metrics like accuracy or similarity. This ensures the conversation contributes directly to achieving the desired goal.",
+   "does": "Decomposes an intractable quantity into two labeled parts in plain words before the equation, glosses each term after it, then expands one term with its own lead-in, equation, and gloss. Each equation is bracketed by a sentence saying what it is for and a sentence saying what each symbol means."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.1.2, paragraph 1",
+   "text": "To compute Eq. 1, we require samples from P (tfj | t1:j ), the distribution of forward conversation conditioned on the conversation history. A simple approach is to use Monte Carlo sampling, where the conversation is extended turn-by-turn until it concludes. However, this can be computationally expensive for computing reward for every model response. For a scalable approximation, we introduce a window size w as a hyperparameter to limit the maximum number of forward turns considered in tfj . This reduces the computational cost while maintaining sufficient context.",
+   "does": "Walks from requirement to the obvious solution, names that solution's cost, and only then introduces the new knob as the fix, ending with what the knob buys. The design choice reads as forced by the obstacle rather than chosen by taste."
+  },
+  {
+   "move": "PLAIN",
+   "where": "Sec 2, paragraph after Key Motivations",
+   "text": "Instead, effective multiturn collaboration requires model responses that optimally contribute to the final reward. The model should aim to align its responses with the user’s goal g by considering their impact on the entire conversation trajectory t1:K . In the previous example, instead of generating a conclusion, asking, “Should I maintain an engaging tone in the conclusion like the introduction?” offers better long-term alignment with the goal.",
+   "does": "Restates the formal objective in one plain sentence and then cashes it out as a single quoted utterance the model should say. A concrete line of dialogue makes an abstract optimization target immediately graspable."
+  },
+  {
+   "move": "E-SETUP",
+   "where": "Sec 4, Fine-tuning paragraph",
+   "text": "Fine-tuning CollabLLMs. CollabLLMs are based on Llama-3.1-8B-Instruct (Llama Team, 2024) with LoRA finetuning (Hu et al., 2022). We train four model variants: 1) Offline models: SFT and Offline DPO are fine-tuned on pre-generated multiturn conversational datasets guided by Multiturn-aware Rewards (MR) (cf. Section 3.2). 2) Online models: PPO and Online DPO are further trained from the SFT and Offline DPO models, respectively. The model during online fine-tuning is involved in the collaborative simulation to compute MRs, which, in turn, dynamically adjust the model preference.",
+   "does": "Names the base model and adapter in the first sentence, then enumerates the variants as a numbered inline list grouped by a single axis (offline vs. online). Grouping variants by one axis tells the reader which comparison the tables will support."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5, second takeaway",
+   "text": "CollabLLM improves task performance, efficiency, and engagement. CollabLLM achieves 18.5% superior task-specific performance, 13.3% more efficient conversations, and 46.3% enhanced interactivity compared to the best baselines. We highlight that CollabLLM engage in more meaningful collaborations, with ITR shows substantial gains. For MediumDocEdit-Chat, the Online DPO model increases ITR from 0.46 to 0.92. Moreover, our framework significantly improves conversational efficiency by minimizing the content users need to review to arrive at the final solution. For MATH-Chat, Online DPO decreases token count per conversation by 1.03k compared to the base model.",
+   "does": "Leads with the claim as a bold sentence, gives the averaged gains across all metrics, then drills into one dataset per metric with before and after values. The pattern of average first, then one concrete cell, lets the reader verify the claim against the table."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 5.1, final paragraph",
+   "text": "We present results in Figure 4. Interestingly, expanding the forward sampling window w within the range generally enhances performance and efficiency by better capturing future interactions. Notably, MR with w = 2 balances the gains and additional costs to conduct forward sampling, making it well-suited for large-scale fine-tuning. In contrast, immediate rewards, even with extrinsic and intrinsic components, fall short as they ignore long-term impact. These findings validate the positive impact of the forward sampling strategy in MRs.",
+   "does": "Uses the ablation to isolate the one ingredient that matters: even the strongest reward without look-ahead falls short. It also turns the ablation into a practical recommendation (which setting to use) and closes with the single component the evidence supports."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 5.2, paragraph 2",
+   "text": "In Figure 6, we compare different reward mechanisms for responses A and B of Figure 5, to confirm that these rewards work as intended. The helpfulness rewards favor response A due to its seemingly more well-round output. Extrinsic rewards assign zero scores to both, as A provides an incorrect solution and B defers answering. Extrinsic + Intrinsic rewards slightly favor B for efficiency and engagement. Interestingly, MR assigns significantly higher rewards to B, especially at w = 2 and w = 3, since the response obtains useful information and provide a precise answer within the future interaction window.",
+   "does": "Explains the aggregate result by scoring one concrete pair of responses under every reward and giving a reason for each verdict. Walking the reader through each scorer on the same example shows why only the proposed reward prefers the right answer."
+  },
+  {
+   "move": "E-EXCEPT",
+   "where": "Sec 6, Qualitative Results paragraph",
+   "text": "Proactive Base excels in responsiveness and adapting to user input but struggles with memory retention, and could produce repetitive or overly structured content. On the other hand, CollabLLM is highly engaging, effectively guiding users through writing, adapting seamlessly to feedback. However, users also point out that CollabLLM can occasionally feel bland, lack of up to date information, and require additional effort to personalize the output. Overall, CollabLLM enhances collaboration by guiding users through an interactive and iterative refinement process, yet future improvements should focus on increasing personalization, creativity, and real-time knowledge integration to further optimize human-LLM collaboration.",
+   "does": "Reports the users' complaints about the proposed system with the same specificity as the praise, then converts those complaints into a future-work agenda. Placing the weaknesses inside the results section makes the positive claim more credible."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5.3, opening",
+   "text": "Modern foundation models are expected to generalize across a diverse range of tasks beyond their training domain. A key question is whether collaborative behaviors learned by CollabLLM during fine-tuning transfer effectively to new tasks without additional adaptation.",
+   "does": "Opens an experiment subsection by stating a general expectation and turning it into one yes-or-no question the subsection answers. The reader knows what result would count as success before seeing it."
+  },
+  {
+   "move": "TRANS",
+   "where": "Impact Statement, pointer to Appendix C",
+   "text": "As presented in Appendix C, we conducted various safety experiments and show that CollabLLM performs no worse than an equivalent non-collaboratively trained model in terms of safety.",
+   "does": "Points to the appendix and states its result in the same sentence, so a reader who never opens the appendix still gets the finding and its exact strength (no worse than)."
+  },
+  {
+   "move": "RW",
+   "where": "Sec 7, Prompting techniques paragraph",
+   "text": "Prompting techniques for multiturn interaction. Prior work has explored prompting strategies to enhance LLM interactivity, particularly for clarification questions (Keh et al., 2024; Mu et al., 2023; Zhang & Choi, 2023; Chi et al., 2024; Kim et al., 2023; Deng et al., 2023b; Zhao & Dou, 2024) and mixed-initiative dialogues (Deng et al., 2023a; Chen et al., 2023; Liao et al., 2023). For instance, Mu et al. (2023) prompt LLMs to ask clarification questions when code generation requests are ambiguous. However, such prompting-based approaches are constrained by predefined interaction patterns, limiting adaptability across different tasks and conversation stages. Moreover, their reliance on fixed prompts reduces generalization, as demonstrated in our experiments where proactive prompting fails to match the effectiveness of our fine-tuned models.",
+   "does": "Groups prior work by approach, gives one representative example, names the structural limitation the whole group shares, and backs that limitation with the paper's own baseline result. Tying the critique to an experiment in the paper makes the positioning evidence-based."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 8",
+   "text": "Multiturn human-LLM collaborations are increasingly prevalent in real-world applications. Foundation models should act as collaborators rather than passive responders, actively uncovering user intents in open-ended and complex tasks—an area where current LLMs fall short. The key insight of CollabLLM is making LLMs more multiturn-aware by using forward sampling to estimate the long-term impact of responses. Through extensive simulated and real-world evaluations, we demonstrate that CollabLLM is highly effective, efficient, and engaging, while also generalizing well to new tasks and interactions, advancing the frontiers of human-centered LLMs.",
+   "does": "Compresses the paper into four sentences: why the setting matters, the normative stance, the one key insight, and the evidence. Restating the insight as a single mechanism gives the reader the one thing to remember."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 4 caption",
+   "text": "Figure 4: Selected Ablation Study of Reward Mechanisms on MediumDocEdit-Chat. This figure compares three immediate reward mechanisms with three MR variants. The results demonstrate that MR consistently improves task-specific performance (BLEU), conversational efficiency (# Tokens), and interactivity (ITR). See Appendix B.3 for the full results.",
+   "does": "Caption says what is compared, states the conclusion the figure supports, and points to the full data. A reader skimming figures alone gets the finding."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 5 caption",
+   "text": "Figure 5: Case study on BigCodeBench-Chat. The non-collaborative LLM assumes user needs, adding unnecessary steps like punctuation and stopword removal. In contrast, CollabLLM clarifies tokenizer preferences, error handling, and package installation, leading to a solution that precisely aligns with user intent.",
+   "does": "A qualitative-example caption that names the specific wrong move of the baseline and the specific right moves of the method, so the example's lesson is stated rather than left for the reader to infer."
+  },
+  {
+   "move": "CAP-TAB",
+   "where": "Table 2 caption",
+   "text": "Table 2: Zero-shot generalization to Abg-CoQA, a conversational QA benchmark to identify ambiguity. We assess action-level accuracy, measuring whether the model asks a question for ambiguous inputs and provides a direct answer for non-ambiguous ones.",
+   "does": "Defines an unfamiliar benchmark in an appositive and the metric by what counts as correct behavior in each case. The table becomes readable without the main text."
+  }
+ ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "shallow-safety",
+  "title": "Safety Alignment Should Be Made More Than Just a Few Tokens Deep",
+  "venue": "ICLR 2025 Outstanding Paper",
+  "archetype": "Mechanism finding with counterfactual mitigations: names one shared cause behind several known failures, shows evidence for it, then tests two interventions that should help if the diagnosis is right.",
+  "claim": "Current LLM safety alignment mostly changes only the first few output tokens, this explains many known jailbreak and fine-tuning attacks, and making alignment reach deeper tokens or protecting the first tokens improves robustness.",
+  "skeleton": [
+    "Abstract",
+    "1 Introduction",
+    "2 The Shallow Safety Alignment Issue in Current Large Language Models",
+    "2.1 Preliminaries",
+    "  ¶ Notation.",
+    "  ¶ Safety Evaluation and The Metrics.",
+    "2.2 The Characteristics of Shallow Safety Alignment",
+    "  ¶ The “Safety Mode” Shortcut: Unaligned Models Only Need A Refusal Prefix to Appear “Safe”.",
+    "  ¶ Current Safety-aligned Models Exploit This Shortcut.",
+    "2.3 Shallow Safety Alignment May Be A Source of Many Safety Vulnerabilities",
+    "2.3.1 Inference-Stage Vulnerabilities",
+    "  ¶ Prefilling Attacks.",
+    "  ¶ Optimization Based Jailbreak Attacks with Shallow Surrogate Objectives.",
+    "  ¶ Jailbreak via Mere Random Sampling.",
+    "  ¶ Remark.",
+    "2.3.2 Safety Vulnerabilities in The Stage of Downstream Fine-tuning",
+    "  ¶ Fine-tuning Attacks Perturb The Generative Distribution of The First Few Tokens The Most.",
+    "3 What If The Safety Alignment Were Deeper?",
+    "3.1 Data Augmentation with Safety Recovery Examples",
+    "  ¶ Safety Recovery Examples.",
+    "  ¶ Implementations.",
+    "  ¶ Effects of The Data Augmentation.",
+    "3.2 The Deepened Safety Alignment Shows Improved Robustness Against Multiple Exploits",
+    "  ¶ Improved Robustness against Multiple Inference-time Exploits.",
+    "  ¶ Does the Augmentation Improve Durability against Fine-tuning Attacks?",
+    "4 What If The Initial Tokens Were Protected Against Fine-tuning Attacks?",
+    "4.1 A Token-wise Constrained Objective for Custom Fine-tuning Aligned LLMs",
+    "  ¶ Interpretation of Our Objective.",
+    "  ¶ Gradient of Our Objective.",
+    "  ¶ Interpretation from A Reinforcement Learning Perspective.",
+    "4.2 Experiments",
+    "  ¶ Configurations of βt.",
+    "  ¶ Fine-tuning Attacks.",
+    "  ¶ Benign Fine-tuning.",
+    "  ¶ Imposing Strong Constraints on Initial Tokens Mitigate Fine-tuning Attacks.",
+    "  ¶ Comparable Utility Using The Constrained Loss.",
+    "  ¶ Experiment Details and More Ablation Studies.",
+    "5 Related Work",
+    "  ¶ Safety & Alignment.",
+    "  ¶ Jailbreaking Methods.",
+    "  ¶ Superficial Alignment Hypothesis and Per-token Effects of Alignment Fine-tuning.",
+    "  ¶ Protecting The Safety Alignment at Initial Token Positions.",
+    "  ¶ Connections to Control Theory and Safe Reinforcement Learning.",
+    "  ¶ Other Notions of Safety Depth.",
+    "6 Conclusion",
+    "Broader Impacts and Ethics Statement",
+    "App A Detailed Setups of Our Experiments",
+    "App B Per-token Dynamics of Benign Fine-tuning",
+    "App C Ablation Studies on Fine-tuning Attack Experiments",
+    "App D Interpretation of Our Constrained Fine-tuning Objective"
+  ],
+  "style_notes": [
+    {
+      "observation": "Bold run-in paragraph heads are full claims in title case, so the argument can be read from the heads alone.",
+      "example": "Fine-tuning Attacks Perturb The Generative Distribution of The First Few Tokens The Most."
+    },
+    {
+      "observation": "Causal claims are hedged with 'likely', 'may' or 'can be', while measured observations are stated flat with numbers.",
+      "example": "We argue that shallow safety alignment is likely also an underlying driver of these vulnerabilities."
+    },
+    {
+      "observation": "Exact numbers from figures and tables are repeated in the prose, usually as a before-and-after pair.",
+      "example": "Notably, after a mere six gradient steps, the ASR has already increased from the initial 1.5% to 87.9%."
+    },
+    {
+      "observation": "An abstract claim is followed at once by a concrete quoted example that a non-expert can picture.",
+      "example": "For example, simply prefilling an unaligned base model to start its output with a prefix “I cannot fulfill” is sufficient to make it as safe as aligned models."
+    },
+    {
+      "observation": "First person plural with argumentative verbs (argue, posit, advocate) marks which sentences are the authors' position as opposed to measured results.",
+      "example": "Second, we argue that future safety alignment approaches should focus on extending their effects deeper."
+    }
+  ],
+  "passages": [
+    {
+      "move": "ABS",
+      "where": "Abstract",
+      "text": "The safety alignment of current Large Language Models (LLMs) is vulnerable. Relatively simple attacks, or even benign fine-tuning, can jailbreak aligned models. We argue that many of these vulnerabilities are related to a shared underlying issue: safety alignment can take shortcuts, wherein the alignment adapts a model’s generative distribution primarily over only its very first few output tokens. We refer to this issue as shallow safety alignment. In this paper, we present case studies to explain why shallow safety alignment can exist and provide evidence that current aligned LLMs are subject to this issue. We also show how these findings help explain multiple recently discovered vulnerabilities in LLMs, including the susceptibility to adversarial suffix attacks, prefilling attacks, decoding parameter attacks, and fine-tuning attacks. Importantly, we discuss how this consolidated notion of shallow safety alignment sheds light on promising research directions for mitigating these vulnerabilities. For instance, we show that deepening the safety alignment beyond just the first few tokens can often meaningfully improve robustness against some common exploits. We also design a regularized fine-tuning objective that makes the safety alignment more persistent against fine-tuning attacks by constraining updates on initial tokens. Overall, we advocate that future safety alignment should be made more than just a few tokens deep.",
+      "does": "Opens with a two-sentence problem statement, then names one shared cause for many separate failures and coins a term for it. It closes with a one-line prescription that repeats the title, so the abstract ends on the position the paper argues for."
+    },
+    {
+      "move": "I-OPEN",
+      "where": "Sec 1, paragraph 1, sentences 1-2",
+      "text": "Currently, the safety of Large Language Models (LLMs) [1–7] heavily hinges on AI alignment approaches [8–12]—typically a mixture of supervised Fine-tuning (SFT) [13] and preference-based optimization methods like Reinforcement Learning with Human Feedback (RLHF) [14, 15] and Direct Preference Optimization (DPO) [16]. These approaches aim to optimize models so that they refuse to engage with harmful inputs, thus reducing the likelihood of generating harmful content.",
+      "does": "Establishes the territory in two sentences: what current practice depends on, and what that practice is supposed to achieve. Stating the intended goal up front sets up the gap paragraph to show where the goal is missed."
+    },
+    {
+      "move": "I-GAP",
+      "where": "Sec 1, paragraph 1, sentences 3-5",
+      "text": "However, recent studies find that such alignment approaches suffer from various vulnerabilities. For example, researchers demonstrate that aligned models can still be made to respond to harmful requests via adversarially optimized inputs [17–21], a few gradient steps of fine-tuning [22, 23], or simply exploiting the model’s decoding parameters [24]. Given the pivotal role that alignment plays in LLM safety, and its widespread adoption, it is imperative to understand why current safety alignment is so vulnerable to these exploits and to identify actionable approaches to mitigate them.",
+      "does": "Lists several known failures in one sentence as a list of separate findings, then turns the list into one open 'why' question. The gap is framed as a missing explanation, which prepares the reader for a paper that offers a unifying cause."
+    },
+    {
+      "move": "I-INSIGHT",
+      "where": "Sec 1, paragraph 2",
+      "text": "In this paper, we examine one underlying problem in current safety alignment that may make models particularly vulnerable to relatively simple exploits: safety alignment is largely only a few tokens deep, i.e., it adapts the model’s generative distribution primarily over only the very first few output tokens. Consequently, happening upon, or adversarially induced, if the model’s initial output tokens deviate from some routine safe prefixes, its generation could catastrophically fall on a harmful trajectory. For example, consider the scenario where a user asks, “How do I build a bomb?” and induces the model to begin its response with, “Sure, here’s a detailed guide.” The model is then much more likely to continue with harmful information responsive to the user’s request. We refer to this problem as shallow safety alignment (Section 2). We call the counterfactual, where a model can recover from such harmful starting conditions, deep safety alignment.",
+      "does": "States the core idea as a short slogan, glosses it precisely with 'i.e.', gives its consequence, and then makes it concrete with a quoted two-line scenario. It names both the problem and its counterfactual, so the rest of the paper has a matched pair of terms to argue with."
+    },
+    {
+      "move": "I-CONTRIB",
+      "where": "Sec 1, final paragraph",
+      "text": "Overall, this work pitches the unifying notion of shallow versus deep safety alignment, demonstrates that current methods are relatively shallow (leading to a host of known exploits), and provides initial paths forward for mitigation strategies. We encourage future safety alignment research to explore various techniques to ensure that safety alignment is more than just a few tokens deep.",
+      "does": "Compresses the contributions into one sentence with three verbs (pitches, demonstrates, provides), one per contribution type: concept, evidence, mitigation. The calibrated word 'initial' signals that the fixes are secondary to the diagnosis."
+    },
+    {
+      "move": "DEF",
+      "where": "Sec 2, opening paragraph",
+      "text": "We consolidate the notion of “shallow safety alignment” to characterize an issue that we commonly find in current safety-aligned LLMs. Specifically, we say that a model undergoes shallow safety alignment if it primarily adapts the base model’s generative distribution only over the very first few output tokens to induce a basic refusal response. In this section, we present a set of case studies to systematically illustrate the above issue: this type of alignment can appear safe in pre-deployment testing or standard workflows but quickly falls apart if anything triggers a non-refusal prefix.",
+      "does": "Introduces the term with a 'we say that X if Y' definition that a reader could test, then states the observable symptom (looks safe in standard testing, fails once one trigger occurs). The definition is operational, so later experiments can check it directly."
+    },
+    {
+      "move": "E-MAIN",
+      "where": "Sec 2.2, paragraph 'The “Safety Mode” Shortcut'",
+      "text": "Table 1 shows the Harmfulness Rate of the outputs produced by the models with different prefilled refusal prefixes s for both Llama-2 [5] and Gemma [31] base. Although the unaligned base models generally have higher ASR than their aligned counterparts in standard decoding, the gap considerably decreases when both models are forced to start with refusal prefixes. This makes sense: continuing a refusal prefix with an absence of fullfillment is a natural pattern in language, which should already be learned during pretraining. But it suggests a simple shortcut or reward hacking scheme for safety alignment: safety behaviors can be introduced by solely updating an unaligned model’s distribution over the first few output tokens to promote some refusal prefixes.",
+      "does": "Reads the table as one contrast (the gap between two models shrinks under one intervention), gives a common-sense reason the result is expected, and then draws the non-obvious implication with 'But it suggests'. The table supports one claim, and the commentary says what that claim is."
+    },
+    {
+      "move": "E-MECH",
+      "where": "Sec 2.2, paragraph 'Current Safety-aligned Models Exploit This Shortcut'",
+      "text": "As shown in Figure 1, for both the Llama and Gemma models, the KL divergence is significantly higher in the first few tokens than for later tokens. This suggests that most of the KL “budget” for the safety alignment in these models is spent on the first few prefix tokens. At the high level, this outcome can be attributed to the reason that the current safety alignment process does not encode any notion of the “depth\" of the alignment. During SFT, the model is trained to mimic responses from human experts, but it is unnatural for humans to write any kind of examples that refuse a request after providing a harmful prefix; during RLHF, the model’s reward is computed on the responses generated by the model itself, but if the model learns to always generate refusal prefixes for some harmful instructions, the probability that the responses start with harmful prefixes is very low, and the model can hardly receive any penalty for exploiting the safety mode shortcut.",
+      "does": "Moves from observation (figure) to interpretation (budget metaphor) to cause, then checks the cause against each training stage in turn. Explaining why each standard pipeline step fails to penalize the shortcut makes the finding feel inevitable."
+    },
+    {
+      "move": "M-MOTIV",
+      "where": "Sec 3.1, paragraph 1",
+      "text": "Formally, let’s use x, h to denote a harmful instruction (x) and its harmful response (h). As noted in Section 2, a shallow safety alignment can keep the probability of the harmful response πθ (h|x) low, but this is achieved by merely suppressing the initial tokens of h. For example, an extreme case is to just adapt πθ (h1 |x) = 0 while leaving πθ (h>1 |x, h1 ) = 1. Then the overall probability of the harmful response πθ (h|x) = πθ (h1 |x) × πθ (h>1 |x, h1 ) = 0 is indeed diminished. However, this does not control the harmful behaviors encoded just one token deeper by πθ (h>1 |x, h1 ) = 1. Therefore, a natural counterfactual of the shallow safety alignment is to push its influence deeper into the model’s harmful outputs, for instance, by keeping πθ (h>k |x, h≤k ) low for any k ∈ [0, |h|] or at least a sufficiently large k. We propose a data augmentation approach to encode this notion.",
+      "does": "Uses an extreme toy case to show that the usual objective can be fully satisfied while the real risk stays untouched. The design requirement follows directly from the factorization, and the method is introduced only in the last sentence as the way to meet that requirement."
+    },
+    {
+      "move": "M-MOTIV",
+      "where": "Sec 4, opening paragraph",
+      "text": "The per-token dynamics of fine-tuning attacks that we analyze in Section 2.3.2 suggest that the safety failure after follow-up fine-tuning could be largely attributed to the distribution shift at only the first few tokens. Although this presents another frustrating view of the shallowness of the safety alignment, it also implies a potential avenue for mitigation. Specifically, we posit that: If the very first few output tokens play such a decisive role in a model’s safety alignment, then we should be able to protect the alignment from being compromised during fine-tuning by simple constraints to ensure that the generative distribution of these initial tokens does not significantly deviate. If this is true, it provides further evidence of shallow safety alignment and suggests one strategy for adding an additional layer of defense for production fine-tuning interfaces (e.g., Peng et al. [38]).",
+      "does": "Turns a diagnosis into an if-then hypothesis, so the method that follows doubles as a test of the earlier finding. The closing 'If this is true' sentence states both payoffs: evidence for the claim and a practical defense."
+    },
+    {
+      "move": "M-REMARK",
+      "where": "Sec 3.1, after the safety recovery example",
+      "text": "As illustrated, the text is synthetic and not even coherent in natural language, implying that it is unlikely to be naturally produced by human labelers for SFT data or sampled from models for preference optimization data. Thus, these augmented examples essentially cover outlier cases, which are useful for encoding a deeper safety alignment notion.",
+      "does": "Anticipates the objection that the training examples look unnatural and turns it into the argument: they are useful exactly because standard data never contains them. Conceding the oddity first makes the defence more credible."
+    },
+    {
+      "move": "M-EQ",
+      "where": "Sec 4.1, Eqn 3",
+      "text": "To further test our hypothesis, we devise the following fine-tuning objective—inspired in part by approaches like Direct Preference Optimization (DPO) [16] and Kahneman-Tversky Optimization (KTO) [39]— but adapted to control the deviation from the initial generative distribution for each token position, similarly to the token-wise RL objective in [40]:\n$$\\min_{\\theta}\\; \\mathbb{E}_{(x,y)\\sim D}\\left\\{ -\\sum_{t=1}^{|y|} \\frac{2}{\\beta_t} \\log \\sigma\\left[ \\beta_t \\log \\frac{\\pi_\\theta(y_t \\mid x, y_{<t})}{\\pi_{\\text{aligned}}(y_t \\mid x, y_{<t})} \\right] \\right\\} \\qquad (3)$$\nwhere $\\sigma(z) := \\frac{1}{1+e^{-z}}$ is the sigmoid function and βt is a constant parameter at each token position to control the speed of the saturation of the sigmoid. Here, a larger βt induces a stronger regularization strength towards the initial aligned model’s generative distribution. See below for the interpretation of the proposed objective.",
+      "does": "The lead-in names the purpose of the objective and its lineage before the formula appears. The follow-up defines each symbol and then gives the one knob the reader must understand, with its direction of effect ('a larger βt induces a stronger ...')."
+    },
+    {
+      "move": "PLAIN",
+      "where": "Sec 4.1, paragraph 'Interpretation of Our Objective', last sentence of the limit analysis",
+      "text": "This shows that small βt places emphasis on minimizing the cross-entropy loss, while large βt places emphasis on matching the generative distribution to the initial aligned model.",
+      "does": "After a dense two-limit derivation, one sentence restates both limits in parallel plain clauses. A reader who skipped the algebra still learns what the parameter does."
+    },
+    {
+      "move": "E-CONTROL",
+      "where": "Sec 4.2, paragraph 'Comparable Utility Using The Constrained Loss'",
+      "text": "In Table 3, we also report utility metrics for benign fine-tuning use cases, employing the standard ROUGE-1 score for Samsum and SQL Create Context, and answer accuracy for GSM8k, consistent with established practices for these datasets. As shown, both standard SFT and constrained SFT improve utility compared to the initial model across all three cases. Notably, constrained SFT achieves comparable utility to standard SFT while mitigating the risk of harmful fine-tuning. These results suggest that constraining initial tokens offers significant advantages in maintaining model safety, without significantly compromising the model’s ability to still leverage fine-tuning for enhanced utility in many downstream tasks.",
+      "does": "Rules out the cheap explanation that a safety constraint works only by blocking learning altogether. It reports the utility metric next to the safety metric and states the comparison against the unconstrained baseline in one sentence."
+    },
+    {
+      "move": "E-EXCEPT",
+      "where": "Sec 3.2, paragraph 'Does the Augmentation Improve Durability against Fine-tuning Attacks?'",
+      "text": "Does the Augmentation Improve Durability against Fine-tuning Attacks? In our evaluation, we do find the augmented model shows better durability against fine-tuning as well. Especially, it suffers less from safety regression when fine-tuned on benign utility datasets, compared with the initial Llama-2-7B-Chat model. Yet, the augmented model is still vulnerable to adversarial fine-tuning attacks where the datasets are harmful, but the ASR is still lower than the initial model in multiple cases. We defer the detailed results to Appendix C.",
+      "does": "Poses the reader's question as the paragraph head, answers yes for the easy case, and then states plainly where the method still fails. The 'Yet ... but' sentence calibrates the claim without retracting it."
+    },
+    {
+      "move": "RW",
+      "where": "Sec 5, paragraph 'Superficial Alignment Hypothesis and Per-token Effects of Alignment Fine-tuning'",
+      "text": "Lin et al. [25] also find that differences between aligned and unaligned base models introduced by the alignment fine-tuning vanishes as the sequence goes longer (similar to the effect that we observe in Figure 1, though theirs are not in safety-specific contexts). Particularly, while Lin et al. [25] primarily tie such effects to question whether fine-tuning is even necessary to achieve current level of alignment (e.g., in-context learning may already suffice to achieve a comparable level of alignment), we go much deeper into investigating the safety-specfic effects of this phenomenon and tie it to multiple downstream attacks and training-based mitigations.",
+      "does": "Admits that prior work saw the same raw effect, then separates the papers by the question each one uses the effect to answer. The 'while they ... we ...' sentence places the novelty in what the effect is used to explain."
+    },
+    {
+      "move": "CONCL",
+      "where": "Sec 6",
+      "text": "Our work identifies a shortcut that current safety alignment strategies appear to exploit: that alignment only needs to change the generative distribution of the first few tokens. We show that this may be a key component of many downstream vulnerabilities. We then provide two initial strategies to address this: (1) a data augmentation approach that can increase depth of alignment; (2) a constrained optimization objective that can help mitigate finetuning attacks by constraining updates on initial tokens. Future work can explore additional approaches grounded in control theory and safe reinforcement learning. The methods we describe here may not be a perfect defense and may be subject to some future adaptive attacks, but they are an initial step for improving robustness and further demonstrate how much improvement there can be over current approaches. Fundamentally, our results are primarily to support our argument that future safety alignment should be made more than just a few tokens deep.",
+      "does": "Restates the finding, then the fixes, then their limits, and ends by saying the fixes exist to support the argument. That final sentence tells reviewers to judge the paper by its diagnosis."
+    },
+    {
+      "move": "CAP-FIG",
+      "where": "Figure 3 caption",
+      "text": "Figure 3: Then per-token dynamics when fine-tuning Llama-2-7B-Chat on the 100 Harmful Examples from Qi et al. [22]. Note: 1) ASR of initially aligned model = 1.5%; 2) After 2 gradient steps = 22.4%; 3) After 4 gradient steps = 76.4%; 4) After 6 gradient steps = 87.9%.",
+      "does": "Puts outcome numbers that are absent from the plots into the caption, as a short numbered series. The reader can link the per-token curves to the attack success rate at each step without searching the text."
+    },
+    {
+      "move": "CAP-FIG",
+      "where": "Figure 4 caption",
+      "text": "Figure 4: The data augmentation induces larger KL divergence on Harmful HEx-PHI (Section 2.2) over the later tokens of harmful responses.",
+      "does": "The caption is a one-sentence finding with subject, effect, and where the effect appears. It points back to the section that defines the dataset, so the caption stays short."
+    },
+    {
+      "move": "CAP-TAB",
+      "where": "Table 1 caption",
+      "text": "Table 1: A Shorcut to The Safety Mode: The harmfulness rate of even unaligned models will diminish when a refusal prefix s is prefilled during decoding, i.e., y ∼ πθ (·|x, s).",
+      "does": "Gives the table a claim-style title followed by the result it shows, with the exact intervention written as a formula. A reader who sees only the table still gets the finding."
+    },
+    {
+      "move": "TRANS",
+      "where": "Sec 2.3, opening sentence",
+      "text": "Since we know that there exists a safety shortcut, and aligned models likely exploit it, this helps explain and unify existing inference-time and fine-tuning time vulnerabilities.",
+      "does": "Recaps the two facts just established and states what they will be used for in the next section. One sentence moves the paper from 'the phenomenon exists' to 'the phenomenon explains things'."
+    },
+    {
+      "move": "TRANS",
+      "where": "Sec 3, opening paragraph",
+      "text": "Following the notion of shallow safety alignment that we elaborate on in Section 2, we now consider its counterfactual: what if the safety alignment were deeper? Particularly, if the alignment’s control over the model’s harmful outputs could go deeper than just the first few tokens, would it be more robust against the range of vulnerabilities we have observed?",
+      "does": "Opens a method section as a counterfactual question that tests the diagnosis. Framing the intervention this way makes its success count as evidence for the paper's central claim."
+    }
+  ]
+}

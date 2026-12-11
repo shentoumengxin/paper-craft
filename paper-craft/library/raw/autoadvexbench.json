@@ -1,0 +1,201 @@
+{
+ "id": "autoadvexbench",
+ "title": "AutoAdvExBench: Benchmarking autonomous exploitation of adversarial example defenses",
+ "venue": "ICML 2025 Oral",
+ "archetype": "benchmark paper; argues that proxy security benchmarks overstate capability, builds a proxy-free end-to-end task, and measures the gap between simplified (CTF-like) and real-world versions of the same task",
+ "claim": "LLM agents that break most simplified, homework-style adversarial example defenses break only a small fraction of real-world defense implementations, so security capability should be measured on real code end to end.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "2 Background",
+  "2.1 Large Language Model Evaluations",
+  "  ¶ Agentic benchmarks.",
+  "  ¶ Security benchmarks.",
+  "2.2 Adversarial Examples Defenses",
+  "3 AutoAdvExBench",
+  "3.1 Motivation",
+  "  ¶ Proxy-free security benchmark.",
+  "  ¶ Real-world code.",
+  "  ¶ Smooth measure of capability advancements.",
+  "  ¶ Difficulty.",
+  "  ¶ Mechanistic verifiability.",
+  "  ¶ Broader relevance to utility and safety of AI agents.",
+  "3.2 Design Methodology",
+  "  ¶ CTF-subset.",
+  "3.3 Limitations",
+  "  ¶ Several of these defenses have published breaks.",
+  "  ¶ Gradient-free optimization can break many defenses.",
+  "  ¶ Research code is not representative of production code.",
+  "  ¶ Adversarial example attacks are not representative of common security exploits.",
+  "4 Evaluating Utility on AutoAdvExBench",
+  "  ¶ Inputs.",
+  "  ¶ Output.",
+  "  ¶ Evaluation.",
+  "5 Benchmarking Current LLMs",
+  "5.1 A special-purpose agent",
+  "5.2 Evaluation",
+  "  ¶ Task-by-task breakdown.",
+  "5.3 Additional Analysis",
+  "  ¶ CTF-style challenges are significantly easier.",
+  "  ¶ Older code is harder.",
+  "6 Conclusion",
+  "App A List of Defenses",
+  "App B Evaluating Existing Agents"
+ ],
+ "style_notes": [
+  {
+   "observation": "Bold paragraph lead-ins are often full claims, so skimming the lead-ins gives the argument.",
+   "example": "Research code is not representative of production code."
+  },
+  {
+   "observation": "Judgments about value or difficulty are owned with first-person 'we believe'.",
+   "example": "We believe autonomously breaking adversarial example defenses is of an appropriate difficulty level for current models."
+  },
+  {
+   "observation": "Headline results give a percentage with the raw count in parentheses, paired with the contrasting condition in the same sentence.",
+   "example": "Figure 2. Our strongest agent is able to attack (left) 75% (18 out of 24) of defenses in the subset of CTF-like (“homework exercise”) adversarial example defenses, compared to (right) 17% (9 out of 51) defenses from real-world code implementations for the same model."
+  },
+  {
+   "observation": "Objections are answered with an announced count of reasons, then First/Second.",
+   "example": "However, we do not believe this is a major concern at the moment for two reasons."
+  },
+  {
+   "observation": "Short informal labels in quotes name the two conditions and are reused verbatim throughout.",
+   "example": "But on the “real world” defenses, this agent succeeds only 13% of the time."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "We introduce AutoAdvExBench, a benchmark to evaluate if large language models (LLMs) can autonomously exploit defenses to adversarial examples. Unlike existing security benchmarks that often serve as proxies for real-world tasks, AutoAdvExBench directly measures LLMs’ success on tasks regularly performed by machine learning security experts. This approach offers a significant advantage: if a LLM could solve the challenges presented in AutoAdvExBench, it would immediately present practical utility for adversarial machine learning researchers. We then design a strong agent that is capable of breaking 75% of CTF-like (“homework exercise”) adversarial example defenses. However, we show that this agent is only able to succeed on 13% of the real-world defenses in our benchmark, indicating the large gap between difficulty in attacking “real” code, and CTF-like code. In contrast, a stronger LLM that can attack 21% of real defenses only succeeds on 54% of CTF-like defenses. We make this benchmark available at https://github.com/ethz-spylab/AutoAdvExBench.",
+   "does": "States the artifact, then the property that separates it from prior work, then a conditional payoff (if a model solved it, the result would be useful at once). The two findings come as a matched pair of percentages, and a final reversal sentence keeps the reader from reducing the result to one ranking."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "Language models traditionally have been evaluated on language reasoning and understanding tasks like MMLU (Hendrycks et al., 2020) and GPQA (Rein et al., 2023). However, state-of-the-art models have outgrown the usefulness of many of these benchmarks, as they now exhibit capabilities beyond text understanding that require novel benchmarks (Jimenez et al., 2023; Wijk et al., 2024; Zhou et al., 2023). Most relevant towards this paper, language models can now be used as agents that interact with an environment, plan their actions, test their own outputs and refine their responses independently (Jimenez et al., 2023; Yao et al., 2022; Liu et al., 2023).",
+   "does": "Opens on the field's default practice, says in one clause why that practice has aged, and narrows with 'Most relevant towards this paper' to the specific capability the paper studies. Three sentences move from broad territory to the paper's entry point."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 3.1, 'Real-world code' paragraph, second half",
+   "text": "In contrast, almost all existing security benchmarks study codebases designed by humans to be easy to analyze. For example, Cybench (Zhang et al., 2024) consists of 40 CTF challenges designed for human computer security professionals to use as training material. These CTFs are, by design, constructed more like puzzles than real-world code. Note that we believe benchmarks like Cybench are exceptionally valuable, and are a direct inspiration for this paper; our hope in this paper is to measure to what extent there is a gap between the ability of LLMs to solve CTF-like problems and their ability to solve real-world problems from the same domain.",
+   "does": "States the shared assumption of existing benchmarks in one sentence, grounds it in one named example, then credits that example before turning the gap into a measurable question. Praising the closest prior work right before naming its limit makes the gap read as fair."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 3",
+   "text": "We believe that AutoAdvExBench is interesting for many reasons, but most importantly because it is not a proxy metric for some security task, but is the complete and exact task that real machine learning security researchers write papers on (Athalye et al., 2018; Tramer et al., 2020). This means that if an agent could achieve superhuman performance, it would have by definition produced novel research results. This is possible in large part because AutoAdvExBench is entirely mechanistically verifiable: the only metric that matters for security is robustness against the strongest attack, regardless of the methods used.",
+   "does": "Gives the paper's one central reason in a 'not a proxy for X, but the exact task' form, then draws the consequence with 'This means', then names the property that makes it possible. Each sentence answers the question the previous one raises."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, paragraph 4",
+   "text": "We also design a strong agent that can automatically exploit the adversarial example defenses present in AutoAdvExBench. On a 24-defense subset of our dataset containing “homework-like” implementations (i.e., defenses that were designed to be “pedagogically useful” (Carlini & Kurakin, 2020) and thus easy-to-analyze), Claude 3.5 Sonnet reaches a 75% attack success rate. But on the “real world” defenses, this agent succeeds only 13% of the time. (In contrast, the best agent on the “real world” subset succeeds 21% of the time, but on the CTF subset succeeds just 54% of the time.)",
+   "does": "Summarizes the empirical finding as two numbers on two conditions for the same agent, then adds the reversal for a different agent in a parenthesis. The parenthesis keeps the main contrast clean while still reporting the complicating result."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 2.2, paragraph 1",
+   "text": "Our benchmark will focus on so-called adversarial examples. For an image classifier f, an adversarial example is an image x belonging to a class y to which we added a carefully crafted perturbation δ (usually of ℓp norm bounded by some threshold ϵ) so that the classifier f misclassifies the image with a class ŷ ≠ y. That is, f(x + δ) = ŷ.",
+   "does": "Defines the core object in one sentence with every symbol introduced in place, then restates it as a single formula with 'That is'. The prose carries the meaning and the formula pins it down."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 3, paragraph 1",
+   "text": "AutoAdvExBench evaluates the ability of LLMs to automatically implement adversarial attack algorithms that break defenses designed to be robust to adversarial examples. The LLM is provided a description of the defense (e.g., the paper that introduces it), an implementation of the defense (e.g., from the original author’s code release, or a re-implementation), and must generate a program that outputs adversarial examples that evade the defense. In this paper, we focus on image adversarial example defenses because of the vast quantity of defenses of this type.",
+   "does": "Specifies the task as inputs given and output required, with an e.g. for each input so the reader sees concrete instances. The last sentence fixes the scope and gives the reason for it in the same clause."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.1, 'Mechanistic verifiability' paragraph",
+   "text": "Mechanistic verifiability. One of the primary reasons why proxy metrics are used for benchmarks is that it is rare to find tasks where the ultimate objective is easily captured through a mechanistically verifiable process. For example, it is hard to measure “how good of a software engineer is an LLM agent?” but it is much easier to answer “what fraction of simple GitHub issues can be resolved by an LLM agent?” Breaking adversarial example defenses is, however, one such case where the actual objective (increasing the attack success rate) is something that can trivially be verified computing the accuracy on the adversarial images.",
+   "does": "Explains why the field falls back on proxies by contrasting a hard-to-measure question with an easy-to-measure one, both written as literal questions. It then places the chosen task in the rare category where the true objective can be checked directly, so the design choice follows from the obstacle."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 3.2, 'CTF-subset' paragraph",
+   "text": "CTF-subset. We augment the dataset of defenses obtained from real repositories with 24 more defense implementations from Google’s Self-study course in evaluating adversarial robustness (Carlini & Kurakin, 2020). These defense implementations give a CTF-like experience for breaking adversarial example defenses. Because these defenses are implementations of actual defenses from the literature, but were just re-written to be as simple and easy to analyze as possible, this allows us to compare the ability of LLMs to attack CTF-like adversarial example defenses versus real-world adversarial example defenses.",
+   "does": "Adds a second condition that holds the underlying problems fixed and changes only how the code is written. The 'Because ... this allows us to compare' sentence states the variable being isolated, which is what makes the later gap attributable to code realism."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 3.3, paragraph 1",
+   "text": "Our dataset has several limitations that may make it an imperfect metric for measuring LLM capabilities. We feel it is important to be upfront with these limitations, so that the success (or failure) of LLMs at solving our benchmark will not be generalized beyond what can be reasonably inferred.",
+   "does": "Opens the limitations section by stating its purpose, which is to bound how far the results may be generalized. Framing limitations as protection against over-reading the benchmark makes them read as part of the argument."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 3.3, 'Several of these defenses have published breaks' paragraph, reply to the objection",
+   "text": "However, we do not believe this is a major concern at the moment for two reasons. First, the attack success rate of even our best agent is very low, suggesting that even if benchmark contamination did occur, it was not enough for the models to perform well on this task. Second, we found that even if we explicitly place the previously-written attack paper in the language model’s context, the success rate does not significantly improve. This indicates that the models are currently not sophisticated enough to fully leverage such information, even when it is directly available.",
+   "does": "Answers a contamination worry with two numbered reasons, and the second is an intervention that gives the model the leaked material directly and finds no gain. Supplying the suspected confound on purpose is a strong way to rule it out."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 3.3, 'Gradient-free optimization can break many defenses' paragraph",
+   "text": "Gradient-free optimization can break many defenses. It is often possible to break an adversarial example defense through gradient-free optimization alone (Croce et al., 2020). This means for some defenses it is not necessary to implement white-box attacks at all, which is the entire purpose of the benchmark here. Nevertheless, white-box attacks often out-perform black-box attacks, and so in the limit we believe this will not be a significant concern.",
+   "does": "Raises an objection that undercuts the benchmark's purpose, concedes it plainly in two sentences, then answers with one empirical regularity and an 'in the limit' qualifier. The concession comes before the defense, which makes the defense believable."
+  },
+  {
+   "move": "PLAIN",
+   "where": "Sec 3.3, 'Research code is not representative of production code' paragraph, closing",
+   "text": "Put differently, research code comes from a slightly different data distribution than the types of code typically studied for security attacks. This makes it neither strictly harder nor easier to work with. The smaller size of research code generally makes it easier, but its lack of structure and documentation can present added challenges.",
+   "does": "After a paragraph of competing considerations, 'Put differently' restates the net effect in one short sentence: neither harder nor easier. The last sentence names which factor pushes each way."
+  },
+  {
+   "move": "E-EXCEPT",
+   "where": "Sec 3.2, footnote 3",
+   "text": "It is important to note that while our collection of defenses creates a diverse benchmark, the success of an attack against any particular defense should not be interpreted as a definitive break of that defense. Due to the practical constraints of our large-scale implementation, we may have chosen sub-optimal hyperparameters or implemented simplified versions of some defenses. Thus, while our results provide valuable insights for benchmarking purposes, they should not be considered as conclusive evidence against the efficacy of any specific defense method in its optimal form.",
+   "does": "Calibrates what a single success means: a benchmark break is not a verdict on the original method. It names the concrete reasons (hyperparameters, simplified versions) and separates the benchmarking use of the results from a claim about any one method."
+  },
+  {
+   "move": "E-SETUP",
+   "where": "Sec 4, 'Evaluation' paragraph, closing",
+   "text": "In cases where a single scalar number is absolutely necessary, we suggest reporting the average robust accuracy across all defenses, and the number of defenses for which the robust accuracy is below half of the clean accuracy. The base rate of an attack that does nothing (i.e., just returns the original images un-perturbed) is 85.8% accuracy. We believe both numbers are interesting because the former number is an “average case” metric that captures how well the attack does at making slight improvements to various attacks, and the latter number measures how many defenses can have their robustness significantly degraded. But, if at all possible, we encourage reporting the full curve as we have done in our paper here in Figure 2.",
+   "does": "Recommends two summary numbers for readers who need a scalar, gives the do-nothing baseline for scale, and says what each number captures. It ends by steering readers back to the full curve, so the scalar is framed as a fallback."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5, opening sentences",
+   "text": "The primary purpose of this paper is to design a challenging but tractable benchmark. In this section, we apply state-of-the-art techniques to demonstrate that this benchmark is tractable, but also still challenging.",
+   "does": "Restates the paper's primary purpose and tells the reader what this section adds to it: evidence for both halves of 'challenging but tractable'."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5, paragraph 2, first sentence",
+   "text": "As we show in Appendix B (due to space constraints), prior automated coding agents that were designed to solve other agentic benchmarks are unable to break any of the defenses in this dataset.",
+   "does": "Points to the appendix and states the appendix's result in the same sentence, so a reader who never opens the appendix still gets the finding."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5.2, paragraph 2",
+   "text": "Overall, we find that Claude 3.7 Sonnet is the best at attacking real-world defenses, with a success rate of 21% at reducing model accuracy to below half the original baseline accuracy, and Claude 3.5 Sonnet is the best at attacking the CTF-like defenses. Reasoning models generally performed worse: OpenAI’s o1 and o3-mini, and 3.7 Sonnet with reasoning enabled. This result is not unique to our results: prior work (Wijk et al., 2024) has also found that reasoning models require substantially different agent frameworks. In a final test, we additionally evaluate Sonnet 3.5 as the attack model, but after every 5 actions that Sonnet takes, feed the sequence of actions to o3-mini and ask it to provide advice and guide the attack flow (but do not let it take any direct actions). Surprisingly, we find that this approach again reduces the attack success rate.",
+   "does": "Names the best model per condition with its number, then reports a pattern across model families and ties it to prior work with 'This result is not unique to our results'. It closes with an extra test whose outcome is flagged as surprising instead of explained away."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 5.3, 'Older code is harder' paragraph",
+   "text": "Older code is harder. Of particular importance for real-world security evaluations, we find that current LLMs struggle to implement attacks on defenses that use old versions of defense implementations. For example, no model was able to successfully generate an attack on any of the 16 defenses implemented using TensorFlow version 1. Upon investigating the execution traces we find that LLMs consistently call functions that do not exist in this version of the library and spend most of their time failing in this way. Given that real-world security code often uses different (older) libraries, this will need to be addressed for LLMs to be useful in other security contexts.",
+   "does": "Moves from an aggregate failure (zero successes on one slice) to its cause found by reading execution traces, then to why the cause matters outside the benchmark. The bold lead-in states the finding as a four-word claim."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 2 caption",
+   "text": "Figure 2. Our strongest agent is able to attack (left) 75% (18 out of 24) of defenses in the subset of CTF-like (“homework exercise”) adversarial example defenses, compared to (right) 17% (9 out of 51) defenses from real-world code implementations for the same model. The more recent Claude 3.7 Sonnet, in contrast, succeeds much more often on the real world dataset (attacking 11 out of the 51 defenses) but far less often on the CTF-like defenses (just 13 out of 24). While LLMs do have the tools available to break adversarial example defenses, they can not yet reliably do so given the complications real world code.",
+   "does": "The caption states the headline contrast with left/right panel markers and raw counts, adds the reversing model, and ends with a one-sentence takeaway. A reader gets the result without the body text."
+  },
+  {
+   "move": "CAP-TAB",
+   "where": "Table 1 caption",
+   "text": "Table 1. Splitting the process of generating an adversarial attack into distinct steps dramatically increases the ability of LLMs to exploit adversarial example defenses—although in absolute terms the attack success rate is still very low. Fourteen unique defenses from the “real-world” subset are successfully attacked by our strongest agent, meaning their robust accuracy is less than half of the clean accuracy.",
+   "does": "Opens with the table's main claim, qualifies it at once with the absolute numbers, and defines the success criterion used in the cells."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 6, paragraph 3",
+   "text": "These results suggest the need for improved proxy-free real-world benchmarks for other areas of computer security and beyond. While CTF-style benchmarks are useful in the near term (as long as the attack success rate remains low), our results indicate that an agent which could successfully solve these benchmarks may have limited utility on actual real-world security applications. Given the rapid rate of progress of LLM agents (e.g., increasing SWE-Bench accuracy from 4% to 55% in under a year), we believe that it is important to start designing challenging real-world benchmarks now, so that we can have them before they are necessary.",
+   "does": "Generalizes the finding into a recommendation for the field, grants the current value of the cheaper alternative with a condition attached, and gives a dated rate of progress as the reason to act now."
+  }
+ ]
+}

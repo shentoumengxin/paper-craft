@@ -1,0 +1,187 @@
+{
+ "id": "learning-dynamics",
+ "title": "Learning Dynamics of LLM Finetuning",
+ "venue": "ICLR 2025 Outstanding Paper",
+ "archetype": "theory-driven mechanism/analysis paper: adopt a lens (per-step influence decomposition) -> toy MNIST demonstration -> extend the decomposition to SFT and DPO by reduction -> name a new phenomenon (squeezing effect) with proven and trend-level properties -> probe-set experiments that test each predicted pressure -> a small method that follows from the analysis",
+ "claim": "Decomposing each finetuning step's effect on other responses into three terms explains several puzzling LLM finetuning behaviors, including the 'squeezing effect' by which DPO's negative gradient on unlikely responses moves probability mass to the already most likely output.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "2 Definition of Learning Dynamics and an MNIST Example",
+  "  ¶ Per-step influence decomposition.",
+  "  ¶ Proposition 1.",
+  "  ¶ Accumulated influence and a demonstration on MNIST.",
+  "3 Learning Dynamics of LLM's Finetuning",
+  "3.1 Per-step Decomposition of the SFT Loss",
+  "3.2 Per-step Decomposition of the DPO Loss",
+  "3.3 The Squeezing Effect Caused by Negative Gradient",
+  "4 Experimental Verifications",
+  "4.1 Learning Dynamics of SFT",
+  "4.2 Learning Dynamics of Off-policy DPO",
+  "4.3 Mitigating the Squeezing Effect by Augmenting the Training Set for SFT",
+  "5 Conclusion",
+  "Acknowledgements",
+  "App A More Related Works",
+  "App B Proof of Propositions and Residual Term for Different Losses",
+  "App C The “Relative Stable” eNTK Assumption",
+  "App D More About Experiments",
+  "App E The Squeezing Effect Introduced by Big Negative Gradient",
+  "App F A Simple Method to Improve Alignment"
+ ],
+ "style_notes": [
+  {
+   "observation": "Effects are named with physical verbs in quotation marks ('pull up', 'push down', 'squeezed', 'energy') and the same words are reused consistently from theory to experiments.",
+   "example": "That means the indirect “pull-up” pressures are also diminished accordingly."
+  },
+  {
+   "observation": "Central puzzles are posed as standalone questions set off from the paragraph, and later paragraphs answer them by name.",
+   "example": "If everything we observe is becoming less confident, where has the probability mass gone?"
+  },
+  {
+   "observation": "Causal explanation sentences open with 'That is why' or 'That is because', linking an observation to one term of the decomposition.",
+   "example": "That is because the examples in class 9 on average look more similar to class 4 than examples in other classes."
+  },
+  {
+   "observation": "Technical sentences are often followed by a plain restatement opening with 'In other words,' or 'In short,'.",
+   "example": "In other words, it is likely that both the chosen and rejected responses come from the “less likely” region of the model’s prediction."
+  },
+  {
+   "observation": "Claim strength is marked explicitly: proven statements versus typical trends are labeled, and speculative explanations carry hedges such as 'Probably,' or 'could be a reasonable explanation'.",
+   "example": "Probably, LLM has its preferred idioms or phrases, which could be considered as a type of “fingerprint”."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "Learning dynamics, which describes how the learning of specific training examples influences the model’s predictions on other examples, gives us a powerful tool for understanding the behavior of deep learning systems. We study the learning dynamics of large language models during different types of finetuning, by analyzing the step-wise decomposition of how influence accumulates among different potential responses. Our framework allows a uniform interpretation of many interesting observations about the training of popular algorithms for both instruction tuning and preference tuning. In particular, we propose a hypothetical explanation of why specific types of hallucination are strengthened after finetuning, e.g., the model might use phrases or facts in the response for question B to answer question A, or the model might keep repeating similar simple phrases when generating responses. We also extend our framework and highlight a unique “squeezing effect” to explain a previously observed phenomenon in off-policy direct preference optimization (DPO), where running DPO for too long makes even the desired outputs less likely. This framework also provides insights into where the benefits of on-policy DPO and other variants come from. The analysis not only provides a novel perspective of understanding LLM’s finetuning but also inspires a simple, effective method to improve alignment performance. Code for experiments is available at https://github.com/Joshua-Ren/Learning_dynamics_LLM.",
+   "does": "Analysis-paper abstract that opens by defining the lens, then lists what the lens explains, each phenomenon described as a concrete model behavior a reader has seen. The explanation is labeled 'hypothetical', which calibrates the claim, and the practical method comes last as a by-product of the analysis."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "Deep neural networks usually acquire new knowledge by updating their parameters via gradient descent (GD). This procedure can be described by learning dynamics, which links changes in the model’s predictions to the gradients generated by learning specific examples. With the help of learning dynamics, researchers have not only explained many interesting phenomena during training, e.g., the “zig-zag” learning path (Ren et al. 2022) and the formation of compositional concept space (Park et al. 2024), but used these insights to propose novel, improved algorithms in different problems (e.g. Pruthi et al. 2020; Ren, S. Guo, et al. 2023; Xia et al. 2024).",
+   "does": "Opens with the analytical lens instead of the application domain: a plain fact about training, a one-clause definition of the lens, then its track record in explaining and in improving methods. The application (LLM finetuning) enters only in the next paragraph."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 3",
+   "text": "Contrary to most existing analyses of LLM finetuning, which use the perspective of their training targets, their status at the end of training, or their relationships to reinforcement learning (e.g. Ji et al. 2024; Rafailov et al. 2024; Tajwar et al. 2024), this paper tries to understand LLMs’ evolution from a dynamical perspective. Specifically, we formalize the learning dynamics of LLM finetuning by decomposing the change of the model’s prediction into three terms which play different roles. This framework can be easily adapted to various finetuning algorithms with different goals, including supervised finetuning (SFT, Wei et al. 2022), direct preference optimization (DPO, Rafailov et al. (2023), and its variants) and even reinforcement learning based methods (e.g., PPO, Schulman et al. 2017). This framework helps explain several interesting and counter-intuitive observations during training – including the “repeater” phenomenon after preference tuning (Holtzman et al. 2020), hallucination (L. Huang et al. 2023), the decay in confidence of all responses during off-policy DPO (Rafailov et al. 2024), and more.",
+   "does": "Positions the paper by perspective: three static viewpoints used by prior work are listed, then the paper's dynamic one. The approach is stated in one sentence (decompose into three terms), followed by its reach across algorithms and the cited puzzles it explains."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 2, paragraph 1",
+   "text": "Learning dynamics is usually an umbrella term describing how the change of a specific factor influences the model’s prediction. In this paper, we narrow down it to describe “how the change in model’s parameter $\\theta$ influences the corresponding change in $f_\\theta$”, i.e., the relationship between $\\Delta\\theta$ and $\\Delta f_\\theta$. When the model updates its parameters using gradient descent (GD), we have $$\\Delta\\theta \\triangleq \\theta^{t+1} - \\theta^{t} = -\\eta \\cdot \\nabla \\mathcal{L}\\left(f_\\theta(x_u), y_u\\right); \\qquad \\Delta f(x_o) \\triangleq f_{\\theta^{t+1}}(x_o) - f_{\\theta^{t}}(x_o), \\qquad (1)$$ where the update of $\\theta$ during step $t \\to t+1$ is given by one gradient update on the sample pair $(x_u, y_u)$ with learning rate $\\eta$. In short, the learning dynamics in this paper address the question: After an GD update on $x_u$, how does the model’s prediction on $x_o$ change?",
+   "does": "Narrows a loose umbrella term to one precise relation, formalizes it in a single equation, and then restates the whole formalism as one plain question. The question names the two roles (the example learned, the example observed) that the rest of the paper uses."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 2, Proposition 1",
+   "text": "For simplicity, we start from the $L = 1$ scenario, where the $\\Delta\\theta$ and $\\Delta \\log \\pi$ can be linked by the following result, a version of a result of Ren et al. (2022) proved and further discussed in Appendix B. For multi-label classification ($L > 1$), the updates separate; we can calculate $L$ different $\\Delta \\log \\pi^t$ and stack them together. Proposition 1. Let $\\pi = \\mathrm{Softmax}(z)$ and $z = h_\\theta(x)$. The one-step learning dynamics decompose as $$\\underbrace{\\Delta \\log \\pi^t(y \\mid x_o)}_{V \\times 1} = -\\eta\\, \\underbrace{\\mathcal{A}^t(x_o)}_{V \\times V}\\, \\underbrace{\\mathcal{K}^t(x_o, x_u)}_{V \\times V}\\, \\underbrace{\\mathcal{G}^t(x_u, y_u)}_{V \\times 1} + \\mathcal{O}\\left(\\eta^2 \\|\\nabla_\\theta z(x_u)\\|^2_{\\mathrm{op}}\\right), \\qquad (3)$$ where $\\mathcal{A}^t(x_o) = \\nabla_z \\log \\pi_{\\theta^t}(x_o) = I - \\mathbf{1}\\pi^\\top_{\\theta^t}(x_o)$, $\\mathcal{K}^t(x_o, x_u) = (\\nabla_\\theta z(x_o)|_{\\theta^t})(\\nabla_\\theta z(x_u)|_{\\theta^t})^\\top$ is the empirical neural tangent kernel of the logit network $z$, and $\\mathcal{G}^t(x_u, y_u) = \\nabla_z \\mathcal{L}(x_u, y_u)|_{z^t}$.",
+   "does": "The lead-in restricts to the simplest case, says how the general case reduces to it, and credits the source of the result. The equation labels each factor with its shape, and the 'where' clause defines each factor, so the three-term structure is readable at a glance."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 2, after Figure 1",
+   "text": "The matrix $\\mathcal{K}^t$ is the empirical neural tangent kernel (eNTK, Jacot et al. 2018) of the model, the product of the model’s gradients with respect to $x_o$ and $x_u$. The analysis in this paper relies on the following assumption: During the training, the relative influence of learning $x_u$ on all other different $x_o$ is relatively stable. The common “lazy eNTK” assumption discussed in Arora et al. (2019) is a sufficient but not necessary condition for this paper. Appendix C provides a more detailed discussion and experimental verification for both MNIST and LLM settings.",
+   "does": "States the single assumption in plain words, then answers the expected objection ('isn't this the lazy-kernel regime?') by saying the familiar stronger assumption is sufficient but not necessary, and points to an empirical check. Naming the weaker condition keeps the analysis from being dismissed as only valid in an idealized regime."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3, opening paragraph",
+   "text": "Although learning dynamics have been applied to many deep learning systems, extending this framework to LLM finetuning is non-trivial. The first problem is the high dimensionality and the sequence nature of both the input and output signals. The high-dimensional property makes it hard to observe the model’s output, and the sequential nature makes the distributions on different tokens mutually dependent, which is more complicated than a standard multi-label classification problem considered by most previous work. Furthermore, as there are many different algorithms for LLM finetuning – SFT (Wei et al. 2022), RLHF (Ouyang et al. 2022), DPO (Rafailov et al. 2023), etc. – analyzing them under a uniform framework is challenging. Finally, compared with the training-from-scratch scenario, where a roughly uniform distribution over all possible outputs is usually assumed, LLMs’ finetuning dynamics heavily rely on the pretrained base model, which could make the analysis harder. For example, the pretrained model usually assigns little probability mass to unlikely tokens, which is good for most applications but leads to risk of the “squeezing effect” we show later. We now tackle these problems and propose a unified framework for different finetuning methods.",
+   "does": "Names the obstacles to transferring the lens as an ordered list ('The first problem', 'Furthermore', 'Finally'), each paired with why it is hard. The last obstacle foreshadows the paper's main finding, so the section that follows reads as the answer to a stated list."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 3.1, paragraph 2",
+   "text": "Note that compared with the multi-label classification problem discussed before, where the joint distribution of all labels can be factorized as $\\pi(y \\mid x) = \\prod_l \\pi(y_l \\mid x)$, the sequential nature of language modeling makes the analysis more complicated, because we must have $\\pi(y \\mid x) = \\prod_l \\pi(y_l \\mid x, y_{<l})$. To solve this problem, we can merge this factorization into the definition of the backbone $h_\\theta$ while keeping the format of Proposition 1. Specifically, letting $\\chi$ be the concatenation of $x$ and $y$, the prediction of all tokens of $y$ is $$z = h_\\theta(\\chi); \\qquad \\pi(y \\mid \\chi) = \\mathrm{Softmax\\_column}(z).$$ Here $z$ is a $V \\times L$ matrix where each column contains the logits of the prediction of the $l$th token. Our $h_\\theta$, even though it takes the entire sequence $\\chi$ as its input, will force the model not to refer to the future tokens $y_{>l}$ when making predictions on the $l$-th token, commonly implemented via “causal masking” (proposed in Vaswani et al. (2017), details in Figure 10a of Appendix D).",
+   "does": "Reduction move: names exactly how the new case differs from the solved one (one factorization formula against another), then absorbs the difference into an existing definition so the earlier result applies unchanged. 'while keeping the format of Proposition 1' tells the reader no new theory is needed."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 3.2, Equation (7) and interpretation",
+   "text": "In the loss function, the $\\pi_{\\theta^t}$ terms are also calculated using teacher forcing. Hence we can decompose the learning dynamics for DPO similarly to Equation (5), $$[\\Delta \\log \\pi^t(y \\mid \\chi_o)]_m = -\\sum_{l=1}^{L} \\eta\\, [\\mathcal{A}^t(\\chi_o)]_m \\left( [\\mathcal{K}^t(\\chi_o, \\chi_u^+)]_l [\\mathcal{G}^t_{\\mathrm{DPO+}}]_l - [\\mathcal{K}^t(\\chi_o, \\chi_u^-)]_l [\\mathcal{G}^t_{\\mathrm{DPO-}}]_l \\right) + \\mathcal{O}(\\eta^2)$$ $$\\mathcal{G}^t_{\\mathrm{DPO+}} = \\beta(1-a)\\left(\\pi_{\\theta^t}(y \\mid \\chi_u^+) - y_u^+\\right); \\qquad \\mathcal{G}^t_{\\mathrm{DPO-}} = \\beta(1-a)\\left(\\pi_{\\theta^t}(y \\mid \\chi_u^-) - y_u^-\\right), \\qquad (7)$$ where $a$ is the margin (i.e., the $\\sigma(\\cdot)$ value) for the $l$-th token, which represents how well the current policy separates $y_u^+$ and $y_u^-$ compared with the reference policy. Due to the monotonicity of $\\sigma(\\cdot)$, a larger margin leads to larger $a$, which in turn restrains the strength of $\\mathcal{G}^t_{\\mathrm{DPO+/-}}$. In other words, $\\mathcal{G}^t_{\\mathrm{DPO+/-}}$ automatically provides less energy on the examples that are already well separated.",
+   "does": "Lead-in gives the one fact that licenses reusing the earlier decomposition. After the equation, the text defines the one new symbol, follows a monotonicity argument to a qualitative behavior, and restates it with 'In other words' as a plain training rule."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 3.2, last paragraph",
+   "text": "These analyses make no assumptions on where $y_u^+$ and $y_u^-$ come from. Hence our framework can be directly extended to on-policy RL-free methods, which often perform better than their off-policy counterparts (S. Guo, B. Zhang, et al. 2024; Tajwar et al. 2024). The main difference between these algorithms is how the supervisory responses are generated. Off-policy methods typically use a fixed pre-collected dataset, with $y_u^+$ and $y_u^-$ are generated by another LLM or humans. In other words, it is likely that both the chosen and rejected responses come from the “less likely” region of the model’s prediction. On-policy responses, though, are more likely to have higher predicted probabilities under this model, as they were sampled from it. We will show next that imposing large negative pressure on an unlikely prediction will lead to unexpected behavior, giving a new explanation for why on-policy sampling is important for algorithms with large negative gradients.",
+   "does": "Points out what the derivation did not assume and turns that into a generality claim, then names the one variable that separates two algorithm families. The closing sentence previews the next result, so the remark also works as a bridge."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 3.3, paragraphs 2-3",
+   "text": "If everything we observe is becoming less confident, where has the probability mass gone? To answer this question, we first identify a phenomenon we call the squeezing effect, which occurs when using negative gradients from any model outputting a distribution with Softmax output heads, even in a simple multi-class logistic regression task. Specifically, in the $L = 1$ case when we impose a negative gradient on label $y_u^-$, we can describe the changing of model’s predictive distribution $\\pi_{\\theta^{t+1}}$ as follows: • Guarantee: the confidence of $y_u^-$, i.e., $\\pi_{\\theta^{t+1}}(y_u^-)$ will decrease. • Guarantee: the decreased probability mass is largely “squeezed” into the output which was most confident before the update: if $y^* = \\arg\\max_{i \\in [V] \\setminus \\{y_u^-\\}} \\pi_{\\theta^t}(y = i)$, then $\\pi_{\\theta^{t+1}}(y = y^*)$ will increase. • Trend: the rich get richer and the poor get poorer: generally, dimensions with high $\\pi_{\\theta^t}$ tend to increase, and those with low $\\pi_{\\theta^t}$ tend to decrease.",
+   "does": "Introduces a named phenomenon as the answer to a puzzle stated as a question, gives the minimal setting where it occurs, then lists its properties with each bullet tagged 'Guarantee' or 'Trend'. The tags tell the reader which statements are proven and which are typical behavior."
+  },
+  {
+   "move": "SCOPE",
+   "where": "Sec 3.3, paragraph 4",
+   "text": "Appendix E illustrates the squeezing effect and analytically proves its existence for logistic regression models, by directly computing $\\pi_{\\theta^{t+1}}/\\pi_{\\theta^t}$ in different situations. Section 4.2 also experimentally verifies the analysis above in real LLM experiments. Note that in practical settings, where both positive and negative pressures and the auto-regressive nature are strictly considered, the squeezing effect can become more complicated. The differences between the two eNTK terms in Equation (7) also influence the relative strength and direction of these two pressures. Razin et al. (2025) analyze a similar problem in a token-level setting, and their conclusions align with ours well. We left a more detailed analysis to our future work.",
+   "does": "Separates the evidence types precisely: proven for a simple model, verified empirically for the real one, and more complicated in the full setting for two named reasons. This calibrates exactly how far the theory reaches, and a concurrent result is cited as independent support."
+  },
+  {
+   "move": "E-SETUP",
+   "where": "Sec 4, paragraph 2",
+   "text": "To get a more detailed observation of the learning dynamics, we further create a probing dataset $\\mathcal{D}_{\\mathrm{prob}}$ by randomly selecting 500 examples from $\\mathcal{D}_{\\mathrm{train}}$, and generate several typical responses based on the corresponding $x$, $y^+$, or $y^-$. (We also study another probing dataset where all $x$ come from the test set in an ablation study in the appendix.) Then for each $x$ in $\\mathcal{D}_{\\mathrm{prob}}$, we can observe how $\\log \\pi_{\\theta^t}(y \\mid \\chi)$ gradually changes on different types of $y$. For example, one extended response type can be a rephrase of $y^+$, an irrelevant response answering another question $x'$, or just a randomly generated English sentence with the same number of words with $y^+$. We explain why we need these extended responses and how they are generated in detail in Appendix D.1. In short, $\\mathcal{D}_{\\mathrm{prob}}$ helps us to get a more fine-grind inspection of the learning dynamics, which can not only support our analysis above, but also shed more light on how the model’s prediction evolves on the entire $\\mathcal{Y} \\in \\mathbb{R}^{V \\times L}$, a very sparse and huge space.",
+   "does": "Describes a measurement instrument: a probe set of response types chosen to sit at different 'distances' from the training data, so the effect of training can be observed on outputs the model never trained on. The 'In short' sentence states what the instrument buys."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 4.1, paragraph 2 (Figure 3 text interleaved by pdftotext dropped)",
+   "text": "This counter-intuitive behavior can be well explained by the learning dynamics we discussed before. Since all these examples are “similar” to $y_u^+$ to some extent (at least, they are all common “standard English” sentences), their $\\|\\mathcal{K}^t\\|_F$ are reasonably large. Then learning $y_u^+$ will indirectly increase the model’s confidence of these similar $y$. That is why the corresponding $\\pi_{\\theta^t}(y \\mid \\chi_u)$ are slightly increased at the beginning of training. However, as the training goes on, the model’s confidence on $y_u^+$ keeps increasing and the update energy, the norm of $\\mathcal{G}^t_{\\mathrm{SFT}}$ in Equation (5), gradually decreases. That means the indirect “pull-up” pressures are also diminished accordingly. Then, the “push-down” pressure on all $y \\neq y_u^+$ becomes dominant and all the related curves start going down.",
+   "does": "Explains a rise-then-fall curve by mapping each phase to one term of the decomposition: the similarity term drives the early rise, the shrinking residual term weakens it, and normalization takes over. 'That is why' and 'That means' sentences tie each observation to a term."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 4.1, paragraph 3",
+   "text": "To verify the existence of this global “push-down” pressure, we observe two types of responses; both have the same number of words as their $y_u^+$. One is a purely random English word sequence $y'_{\\mathrm{rnd}}$. Another is a random permutation of all the words in $y_u^+$, which is called $y^+_{u\\mathrm{rnd}}$. Since both are not natural language, we expect the $\\|\\mathcal{K}^t\\|_F$ between them and $y_u^+$ to be very small, which means learning from $y_u^+$ imposes almost no “pull-up” pressure on them; thus the “push-down” pressure will dominate through the whole training procedure. These analyses are well supported by the second panel in Figure 3, in which we see these $\\pi_{\\theta^t}(y \\mid \\chi_u)$ all start from a very small value, and keep decreasing throughout the training.",
+   "does": "Designs probes that switch off one of two competing forces (length-matched non-language sequences have near-zero similarity), states the predicted curve before showing it, then reports the match. Isolating one term this way rules out the other as the cause."
+  },
+  {
+   "move": "PLAIN",
+   "where": "Sec 4.1, end of paragraph 4",
+   "text": "These observations provide us with a unique explanation of why specific types of hallucinations are amplified after SFT. Specifically, the increase of $\\pi_{\\theta^t}(y^+_{j \\neq u} \\mid \\chi_u)$ means if we ask the model to answer a question $x_u$, it might provide a response from (or partially from) another unrelated question $x_{j \\neq u}$ in the training set.",
+   "does": "Translates a probability that rises in a plot into a user-visible failure ('if we ask the model ..., it might ...'). The plain restatement links the measured quantity to the phenomenon the reader cares about."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 4.2, paragraphs 2-3",
+   "text": "Then, where has the probability mass gone during DPO? The key to answering this question is the squeezing effect discussed in Section 3.3: since the big negative gradient is imposed on $y_u^-$, which is at this point probably in a region of low $\\pi_{\\theta^t}(y \\mid \\chi_u)$, the confidence of most $y$ will be decreased and $\\pi_{\\theta^t}(y^* \\mid \\chi_u)$ will increase very fast. To verify this, we report the log-likelihood of $y$ chosen by greedy decoding: each token is chosen by maximizing the conditional probability given $[x_u; y^+_{<l}]$ in real-time, where $y^+_{<l}$ is a sub-sequence of $y_u^+$. As illustrated by the last panel of Figure 4, the confidence of this “teacher forcing” greedy $y$ increases very fast (from -113 to -63), which is even faster than the increase of $\\pi_{\\theta^t}(y_u^+ \\mid \\chi_u)$ during SFT (from -130 to -90), within 8 epochs. However, the tokens with the highest confidence do not necessarily form a preferred response: it will reinforce the prior bias in $\\theta_0$. This could be a reasonable explanation of the “degeneration” reported in recent work (e.g. Holtzman et al. 2020): as $\\pi_{\\theta^t}$ becomes more peaky at its most confident predictions, it is easier to sample sequences with repeated phrases.",
+   "does": "Re-asks the puzzle, states the predicted answer, then designs a measurement that targets the predicted destination of the mass and reports it against a reference rate with start and end values. The link to a known failure is offered with a hedge ('could be a reasonable explanation')."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 5 Conclusion",
+   "text": "Learning dynamics, which depict how the model’s prediction changes when it learns new examples, provide a powerful tool to analyze the behavior of models trained with gradient descent. To better utilize this tool in the context of LLM finetuning, we first derive the step-wise decomposition of LLM finetuning for various common algorithms. Then, we propose a unified framework for understanding LLM predictions’ behaviors across different finetuning methods. The proposed analysis successfully explains various phenomena during LLM’s instruction tuning and preference tuning, some of them are quite counter-intuitive. We also shed light on how specific hallucinations are introduced in the SFT stage, as previously observed (Gekhman et al. 2024), and where the improvements of some new RL-free algorithms come from compared with the vanilla off-policy DPO. The analysis of the squeezing effect also has the potential to be applied to other deep learning systems which apply big negative gradients to already-unlikely outcomes. Finally, inspired by this analysis, we propose a simple (but counter-intuitive) method that is effective in improving the alignment of models.",
+   "does": "Restates the lens, the derivation, the framework, and what it explains, in sequence ('first', 'Then', 'Finally'). One sentence generalizes the core mechanism beyond the studied setting by naming the condition under which it should recur."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 2 caption",
+   "text": "Figure 2: The updating vector provided by the residual term $\\mathcal{G}^t$ of different algorithms. The gray y are responses sampled from $\\pi$ in an on-policy way. In the second panel, we demonstrate the “squeezing effect” caused by imposing a big negative gradient on a “valley” region of a distribution. For more details about this counter-intuitive effect, please refer to Section 3.3 and Appendix E. Other panels demonstrate on-policy DPO (and IPO), SPIN (Z. Chen et al. 2024), SPPO (Y. Wu et al. 2024), and SLiC (Y. Zhao et al. 2023).",
+   "does": "Schematic caption: names what the arrows mean, explains the visual encoding (gray marks), singles out the key panel with a pointer to the full treatment, then lists what the remaining panels show."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 5 caption",
+   "text": "Figure 5: Learning dynamics of the baseline and the proposed method with training data extension. Key trends to observe: 1.) Baseline and the extend method have similar behavior on $y_u^+$ during SFT; 2.) The extend method considerably increase $y_u^-$ during SFT; 3.) The squeezing effect of the extend method is weaker (all other responses decay slower and the confidence on the “greedy-decoding” response increases slower).",
+   "does": "Caption that tells the reader what to look for as a numbered list of 'key trends', including a sanity check (similar behavior where none should differ) before the claimed differences."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 3.3, opening",
+   "text": "As demonstrated by the first two panels in Figure 2, the use of large negative gradients is the main difference between the learning dynamics of SFT and DPO. We will show later that this difference is the key to understanding why the learning curves of SFT and DPO behave so differently.",
+   "does": "Section opener that isolates the one difference between two cases and promises that it explains the observed divergence. It tells the reader which variable to watch."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 4.2, closing",
+   "text": "In summary, the behaviors of different types of responses all match our analyses well. More subtle trends of different responses support our story well (both for SFT and DPO).Due to space constraints, we explain these (and the full results on other models and datasets) in Appendix D.",
+   "does": "Closing bridge that states the verdict of the section and routes secondary trends and additional models to the appendix in one sentence."
+  }
+ ]
+}

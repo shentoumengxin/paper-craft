@@ -1,0 +1,18 @@
+{
+ "shallow-safety": "/home/zzh/.claude/skills/paper-craft/library/raw/text/01_ICLR2025_Outstanding_ShallowSafetyAlignment_2406.05946.txt",
+ "flexibility-trap": "/home/zzh/.claude/skills/paper-craft/library/raw/text/08_ICML2026_Outstanding_FlexibilityTrap_2601.15165.txt",
+ "rlvr-capacity": "/home/zzh/.claude/skills/paper-craft/library/raw/text/05_NeurIPS2025_BestRunnerUp_RLVR_ReasoningCapacity_2504.13837.txt",
+ "gated-attention": "/home/zzh/.claude/skills/paper-craft/library/raw/text/04_NeurIPS2025_BestPaper_GatedAttention_2505.06708.txt",
+ "collabllm": "/home/zzh/.claude/skills/paper-craft/library/raw/text/02_ICML2025_Outstanding_CollabLLM_2502.00640.txt",
+ "davinci-dev": "/home/zzh/.claude/skills/paper-craft/library/raw/text/09_ICML2026_Oral_daVinciDev_SWE_2601.18418.txt",
+ "lost-in-conversation": "/home/zzh/.claude/skills/paper-craft/library/raw/text/07_ICLR2026_Outstanding_LLMsGetLostMultiTurn_2505.06120.txt",
+ "artificial-hivemind": "/home/zzh/.claude/skills/paper-craft/library/raw/text/06_NeurIPS2025_BestDB_ArtificialHivemind_2510.22954.txt",
+ "autoadvexbench": "/home/zzh/.claude/skills/paper-craft/library/raw/text/03_ICML2025_Oral_AutoAdvExBench_2503.01811.txt",
+ "sandbox-escape": "/home/zzh/.claude/skills/paper-craft/library/raw/text/10_ICML2026_Oral_SandboxEscapeBench_2603.02277.txt",
+ "obfuscation-atlas": "/home/zzh/.claude/skills/paper-craft/library/raw/text/11_ICML2026_HonMention_ObfuscationAtlas_2602.15515.txt",
+ "agent-security-systems": "/home/zzh/.claude/skills/paper-craft/library/raw/text/12_NeurIPS2026_Oral_AgentSecuritySystemsProblem_2605.18991.txt",
+ "cybergym": "/home/zzh/.claude/skills/paper-craft/library/raw/text/2506.02548v3.txt",
+ "polar-express": "/home/zzh/.claude/skills/paper-craft/library/raw/text/3512_The_Polar_Express_Optimal.txt",
+ "alphaedit": "/home/zzh/.claude/skills/paper-craft/library/raw/text/3792_AlphaEdit_Null_Space_Cons.txt",
+ "learning-dynamics": "/home/zzh/.claude/skills/paper-craft/library/raw/text/4818_Learning_Dynamics_of_LLM_.txt"
+}

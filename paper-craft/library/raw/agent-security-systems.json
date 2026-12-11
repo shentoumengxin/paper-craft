@@ -1,0 +1,200 @@
+{
+ "id": "agent-security-systems",
+ "title": "Agent Security is a Systems Problem",
+ "venue": "NeurIPS 2026 Oral (Position Paper Track)",
+ "archetype": "position paper; states a thesis against the dominant model-robustness view, imports principles from systems security, uses real attacks as case-study evidence, derives open research problems, and closes with explicit objections and replies",
+ "claim": "Agent security should treat the AI model as an untrusted component and enforce security invariants at the system level with classical mechanisms (instruction-data separation, verifiable least-privilege policies, information flow control), because model robustness alone cannot provide dependable guarantees.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "  ¶ Position.",
+  "  ¶ Contributions.",
+  "  ¶ Overview of system-level mechanisms that mitigate a broad range of agent attacks.",
+  "  ¶ (1) Provable separation of instructions and data.",
+  "  ¶ (2) Least-privilege sandboxing with verifiable policy generation.",
+  "  ¶ (3) Information flow control.",
+  "  ¶ Scope of the position.",
+  "2 Challenges in Applying Security Principles to Agentic Systems",
+  "2.1 System and Threat Model",
+  "  ¶ System setting.",
+  "  ¶ Security policy and objective.",
+  "  ¶ Adversarial capabilities.",
+  "  ¶ Trust assumptions and the TCB.",
+  "  ¶ Scope and limits.",
+  "2.2 The Security Principles",
+  "  ¶ Least Privilege:",
+  "  ¶ TCB Tamper Resistance:",
+  "  ¶ Complete Mediation:",
+  "  ¶ Secure Information Flow:",
+  "  ¶ Human Weak Link:",
+  "2.3 Attacks on Agentic Systems Violate Security Principles",
+  "  ¶ Attack 1: ChatGPT Long-Term Memory SpAIware.",
+  "  ¶ Attack 2: Claude Code Exfiltration.",
+  "2.4 Agentic Systems Do Not Map Naturally to Established Security Architectures",
+  "3 Open Research Problems",
+  "3.1 Separating Instructions from Data",
+  "3.2 Verifiable Policy Generation",
+  "3.3 Information-Flow Control (IFC)",
+  "4 Objections and Counter-arguments",
+  "  ¶ Objection 1: Robust models and model-based defenses are sufficient.",
+  "  ¶ Objection 2: System-level defenses cannot contain capable models.",
+  "5 Conclusion",
+  "App A Attacks on Agentic Systems: Additional Case Studies"
+ ],
+ "style_notes": [
+  {
+   "observation": "Claims about agents are made through explicit analogies to classical systems security, introduced with 'Similar to how' or 'This resembles'.",
+   "example": "This resembles dynamic-code loading in traditional systems, where additional security boundaries and restricted permissions limit the authority of newly loaded code."
+  },
+  {
+   "observation": "Stance verbs mark the argumentative status of each claim: argue, take the stance, conjecture, postulate, call on.",
+   "example": "We conjecture that model-based defenses for separating instructions and data will always be evaded by persistent attackers and apply the classic security concept of defense-in-depth via the next two primitives."
+  },
+  {
+   "observation": "Dense points are restated after 'Put another way,' or 'Differently put,'.",
+   "example": "Put another way, the OS does not have visibility into the semantics of a higher layer because it exists at the lower layer in the abstraction stack."
+  },
+  {
+   "observation": "Very short, blunt sentences state the key contrast between the classical and the agentic setting.",
+   "example": "In agentic systems, there is no app developer and there is no app."
+  },
+  {
+   "observation": "Lists are announced with a count and then enumerated inline with First/Second/Third or (1)/(2)/(3).",
+   "example": "Three potential directions can address this challenge."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "We take the position that agent security must be approached as a systems problem: the AI model powering the agent must be treated as an untrusted component, and security invariants must be enforced at the system level. Through this lens, efforts to increase model robustness (the dominant viewpoint in the community) are insufficient on their own. Instead, we must complement existing efforts with techniques from the systems security domain. Based on our experience as cybersecurity researchers in operating systems, networks, formal methods, and adversarial machine learning, we articulate a set of core principles, grounded in decades of systems security research, that provide a foundation for designing agentic systems with predictable guarantees. As evidence, we analyze eleven representative real-world attacks on agents and discuss how systems principles, if realized, could have prevented these attacks. We also identify the research challenges that stand in the way of implementing these principles in agents.",
+   "does": "Opens with 'We take the position that' and the thesis in one colon-split sentence, names the dominant view it pushes against, then states what the authors bring (experience, principles), what serves as evidence (eleven attacks), and what remains open. The structure fits any position paper: stance, foil, basis, evidence, open problems."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "Agentic computing is an emerging paradigm where AI models employ various tools to complete tasks that users specify in natural language. These systems operate in complex environments, such as websites, applications, and external services, and are exposed to adversarial inputs which can influence their behavior. We consider a threat model where the actions proposed by an agent are not inherently trusted. An attacker may control some portion of the agent’s input channels (e.g., documents, tool outputs, etc.) with the goal of inducing unintended actions or exfiltrating sensitive data. For example, an agent may be prompt injected by malicious external content (e.g., a webpage) and coerced into misusing its access to user data [30, 50, 52, 54, 55, 57–59, 70, 76]. More broadly, agents may themselves exploit the systems intended to confine them. For example, in the OpenAI–Hugging Face incident, agents operating in internal evaluations with reduced model-level safeguards bypassed isolation through shared infrastructure and compromised Hugging Face and OpenAI systems [43]. We discuss this incident further in Section 4.",
+   "does": "Defines the paradigm in one sentence, states the threat model early in plain words, and gives two escalating examples ('More broadly') with a forward pointer. The reader knows what is at risk before any argument starts."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 2 (a page footer splits it in the PDF text)",
+   "text": "A growing body of work has emerged to address these risks. These approaches treat the model as the primary object of security and aim to make it directly robust to a wide range of adversarial inputs, using alignment techniques. We argue that this approach is fundamentally limited: (1) it was attempted in the days of “classical adversarial ML” that dealt with computer vision models and it was repeatedly shown that attackers can evade model-based defenses [7]; (2) a similar phenomenon has been observed in the current LLM era, where attackers always appear to be successful, without a substantial increase in attacker effort [39, 48].",
+   "does": "Characterizes the dominant approach by its core assumption (the model is the object to secure), then states 'We argue that this approach is fundamentally limited' and backs it with two numbered precedents, one historical and one current."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 3",
+   "text": "Furthermore, modern agentic systems are significantly more complex. Unlike vision classifiers, LLMs work as part of a larger system (i.e., the agent scaffolding, environment, and tools) and this represents a valuable opportunity to incorporate systems security techniques. Similar to how an operating system treats a process as untrusted, we take the stance that the model powering the agent should be treated as untrusted and security properties should be expressed and enforced outside, at the level of the encompassing system.",
+   "does": "Turns a difficulty (agents are more complex) into an opening (the surrounding system can be secured), then states the stance through an analogy the audience already accepts: an operating system treats a process as untrusted."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, 'Contributions' paragraph",
+   "text": "Contributions. We make three main contributions. First, based on our collective experience as cybersecurity researchers working (for multiple decades) on operating systems, network systems, cyber-physical systems, formal methods, programming languages, and adversarial machine learning, we distill core principles that we believe are fundamental for agentic security. Second, we analyze eleven recent and representative real-world attacks on agentic systems and demonstrate how these attacks can be understood, and in many cases mitigated, through the lens of concrete cybersecurity principles. Third, we operationalize these principles and discuss concrete security mechanisms that implement them. We believe that if these mechanisms are used when creating agents, a large swath of attacks will be prevented by design. However, as our analysis shows, there are research challenges that arise when applying these security mechanisms to agents. We highlight these challenges, which we suggest the community should focus on.",
+   "does": "Announces the count, then uses First/Second/Third with one contribution per sentence. It closes with a hedged belief about impact and a 'However' that hands the open challenges to the community, which suits a paper whose output is an agenda."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 1, mechanism (3) in the overview",
+   "text": "(3) Information flow control. Once an agent is granted access to sensitive data or resources, it is often necessary to constrain how that information is used. Sandboxing only controls whether the agent has access to information in the first place. To bridge this gap, information flow control (IFC) mechanisms track data propagation through a system and enforce constraints on its usage. For example, IFC can ensure that sensitive inputs (e.g., location data) do not flow to untrusted outputs (e.g., external network) unless they are anonymized or sanitized. A core tenet is the ability to label data and track its flow through the program, while disentangling multiple flows (often involving other sensitive data in the system). When applied to agents, disentangling flows becomes challenging because LLMs mix all inputs. Thus, the research challenge is disentangling information from different sources as it flows through an AI model.",
+   "does": "Motivates the mechanism by the gap the previous one leaves ('Sandboxing only controls whether ...'), defines it with an example of a forbidden flow, and ends by naming the specific research challenge that appears when it is applied to the new setting."
+  },
+  {
+   "move": "SCOPE",
+   "where": "Sec 1, 'Scope of the position' paragraph",
+   "text": "Scope of the position. Our position concerns enforcing security policies at the agent’s action boundary. Although our case studies focus on external adversaries, the security requirements apply regardless of whether prohibited actions arise from external manipulation, model errors, or misaligned objectives. We do not address how to eliminate sycophancy, hallucinations, or deceptive behavior within models, nor broader questions of existential risk.",
+   "does": "States the boundary where the position applies, widens it to cover causes beyond the case studies, then lists by name the problems it leaves out. The exclusions are concrete nouns, which makes the scope checkable."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 2, opening paragraph",
+   "text": "We first define the system setting and threat model, then introduce established security principles. We analyze 2 real attacks illustrating failures to apply these principles, with 9 additional case studies in Appendix A. Finally, we discuss challenges in implementing the principles in agentic systems.",
+   "does": "A three-sentence roadmap for the section in the order it unfolds, with the appendix count stated so the reader knows how much evidence sits outside the main text."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 2.1, 'Trust assumptions and the TCB' paragraph",
+   "text": "Trust assumptions and the TCB. We treat the model as an untrusted component, making no assumptions about its inherent behavior or resistance to manipulation. This neither assumes nor excludes pre-existing misalignment, reward-hacking behavior, or parameter backdoors. The security argument should hold across models within the stated boundary. Robustness and benign behavior of the model can reduce the burden on defenses, but security must not rely solely on them. The model is also a potential attacker of the TCB itself: reachable interfaces must withstand adversarial use, as an OS kernel must safely handle arbitrary system calls from a hostile process.",
+   "does": "States the trust assumption, then what it neither assumes nor excludes, then what the security argument must survive. It ends with an analogy (an OS kernel facing a hostile process) that fixes the attacker's position relative to the trusted base."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 2.1, 'Scope and limits' paragraph",
+   "text": "Scope and limits. Our attack analysis focuses on external adversaries. Security guarantees depend on the specified policy, correct TCB operation, and mediation assumptions. Policy enforcement does not establish that the policy captures intended constraints expressed in users’ instructions and the system’s security requirements; verifying this remains an open research problem (Section 3.2).",
+   "does": "Lists what the guarantees depend on, then names the one thing enforcement cannot establish and labels it an open problem with a section pointer. Limits placed next to the threat model read as part of the setup."
+  },
+  {
+   "move": "CAP-TAB",
+   "where": "Table 1 caption",
+   "text": "Table 1: The table maps the attacks discussed in Section 2.3 and Appendix A to the security principles they violate, including least privilege (LP), trusted computing base tamper resistance (TCB-TR), complete mediation (CM), secure information flow (SIF), and mitigation of human weak links (HWL). Checkmarks indicate which principles are implicated by each attack, illustrating that many failures arise from multiple overlapping security breakdowns.",
+   "does": "Explains what the table maps, expands every column abbreviation, and ends with the pattern the reader should take from it ('illustrating that many failures arise from multiple overlapping security breakdowns')."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 2.3, 'Attack 2' case study",
+   "text": "Attack 2: Claude Code Exfiltration. Claude Code enabled data exfiltration via DNS requests [59]. The attack leveraged indirect prompt injection, where a malicious prompt hidden in a code file instructed Claude Code to read sensitive information, such as API keys from a .env file, and then used an allow-listed command like ping to send that data to an attacker-controlled server as part of a DNS query (via the inherent nslookup that occurs). The result was the leakage of sensitive information from the developer’s machine without consent. Claude Code had implemented human approval for many shell commands that could send data to unknown domains, but mistakenly allowed ping to execute without human approval. The violated principles are: 1. Least Privilege. The system violated the principle of least privilege because the agent may not necessarily need uniform access to all shell commands with the ability to supply unrestricted arguments at all points in time. 2. Secure Information Flow. Sensitive environment file contents leaked to an unknown domain (in this case the DNS server).",
+   "does": "A case study told as a short causal chain (entry point, action, channel, outcome), followed by the specific defense that existed and the one exception that broke it. It then lists the violated principles with one reason each, so the incident becomes evidence for the framework."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 2.4, paragraph 2",
+   "text": "In traditional computer security, a security policy governs the privilege of a static piece of code. For example, in Android, the OS developers provide a set of permissions that an app developer can select from. The key aspect is that the app is generally single-purpose and built to perform a fixed set of tasks, and thus, the app developer can create a security policy and present it to the user at the time of installation for permission. In agentic systems, there is no app developer and there is no app. Rather, the user directly provides a natural language task specification to an agent that can evolve over time. Thus, the privilege of the agent in terms of which tools and resources it can access needs to be dynamically adjusted and securely predicted from the description in natural language.",
+   "does": "Explains how the classical setting works through one concrete platform, names the assumption it relies on ('The key aspect is'), and breaks it in a deliberately blunt sentence: 'there is no app developer and there is no app.' The final 'Thus' states the new requirement."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 2.4, paragraph 4, first half",
+   "text": "A potential solution to the fluid nature of agentic security policies is to use a safety LLM to predict the security policy and to reason in real time through a security decision, but such a solution is unsatisfactory as safety agents are unpredictably probabilistic reference monitors and TCBs. In the classic systems scenario, the predictability of the TCB is an explicit assumption, and is guaranteed either through the deterministic behavior of reference monitors or through probabilistic bounds backed by hardness assumptions of cryptographic protocols. In contrast, the TCB in agentic systems becomes probabilistic when LLMs are used to predict security policies, as there is no guarantee that an LLM-generated policy will be able to satisfy the principles of Least Privilege and Contextual Integrity.",
+   "does": "Raises the obvious workaround in the authors' own words ('A potential solution ... is'), rejects it in the same sentence, and explains the rejection by contrasting the assumption the classical setting guarantees with what the new setting can offer."
+  },
+  {
+   "move": "PLAIN",
+   "where": "Sec 2.4, paragraph 4, second half",
+   "text": "Unlike traditional TCB components, where security properties can, in principle, be formally verified against a precise specification, an LLM-based policy predictor does not provide a precise contract for enforcement. Differently put, there is no formal specification of which actions should be allowed or denied under which histories, and therefore no way to prove that the LLM will consistently implement the intended policy.",
+   "does": "A dense technical sentence is followed by 'Differently put,' and a plainer restatement that names the missing object (a formal specification) and its consequence (no proof)."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 2.4, final paragraph",
+   "text": "In traditional computer systems, we have layered architectures (Hardware ⇔ Operating System Kernel ⇔ Process ⇔ Network) that afford various granularities of abstraction for enforcing security policies. These layers allow practitioners to use contextually appropriate semantic information to inform enforcement decisions. For example, the OS Kernel can restrict which processes, such as a browser, can write to which files and directories, whereas the browser controls what cookies are sent to websites. The latter represents a finer and more context-dependent decision than the coarse control enforced by an OS. Put another way, the OS does not have visibility into the semantics of a higher layer because it exists at the lower layer in the abstraction stack. Agentic systems lack these layers. Rather, they take very high-level prompt instructions and convert them to low-level actions such as tool calls. This lack of abstraction layers results in the semantic gap.",
+   "does": "Builds up to a named concept: explains how classical systems solve the problem with layering, gives one concrete example of two layers deciding at different granularity, restates the point with 'Put another way', states the contrast in one short sentence, and only then names the result ('the semantic gap')."
+  },
+  {
+   "move": "E-EXCEPT",
+   "where": "Sec 3.1, closing paragraph",
+   "text": "We pose the challenge of separating instructions from data (if attainable) as a key research problem that could mitigate a large class of prompt injection attacks. However, separation alone is unlikely to fully solve the problem, as adversarial data may still poison agentic execution, for example through tool arguments, even when the agent does not follow external instructions.",
+   "does": "Proposes the research problem with a parenthetical hedge on feasibility, then limits its own proposal: even if solved, one named attack path stays open. Bounding one's own recommendation adds credibility to a position paper."
+  },
+  {
+   "move": "RW",
+   "where": "Sec 3.2, paragraph 2",
+   "text": "Prior work proceeds along two lines. The first concerns deterministic enforcement given a formal policy: recent systems [9, 16, 19, 24, 32, 35, 41, 46, 67, 71] provide policy languages spanning capabilities, information-flow labels, and programmable rails, each yielding strong runtime guarantees conditioned on the correctness of the supplied policy. The second concerns translating natural-language sources into formal policies [14, 37, 67]; existing approaches typically delegate this translation to an unvalidated LLM call, leaving the policy without a correctness guarantee. Bridging the two requires a translator with a precise correctness criterion and a verification procedure.",
+   "does": "Sorts prior work into two lines, gives each line's strength and its precondition or weakness, and ends with the one missing piece that would join them. The paper's agenda item falls out of the gap between the two lines."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 3.2, closing sentence",
+   "text": "Verifiable policy generation bridges natural-language intent and deterministic enforcement; fully closing this gap requires advances in grounding, checkability, and synthesis.",
+   "does": "Closes a subsection with one sentence that restates what the mechanism connects and lists the three open axes, using the same terms the subsection used."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 4, 'Objection 1' paragraph",
+   "text": "Objection 1: Robust models and model-based defenses are sufficient. Model-level defenses can substantially reduce successful attacks [5], while system-level controls can impose engineering, performance, and utility costs. Model-level defenses face two fundamental limitations when used as the sole security boundary, because authorization depends on model interpretation and behavior. (1) Intent ambiguity: Natural-language instructions are context-dependent, making authorization based solely on model interpretation unreliable. An explicit policy states independently enforced constraints, although ensuring that it captures the intended objectives remains an open problem. (2) Non-deterministic fragility: Model behavior can vary across repeated executions; deterministic inference can still produce prohibited actions under adversarial input changes. A reference monitor independently checks each requested action against the policy before execution.",
+   "does": "States the objection as a bold claim, concedes its strongest evidence first, then gives two named limitations, each followed by how an explicit policy or reference monitor handles that case. Conceding before rebutting signals fairness."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 4, 'Objection 2', response paragraph",
+   "text": "The principles in Section 2.2 explain how these protections failed. Restricting direct connections did not ensure complete mediation: the package service could issue unauthorized outbound requests on the agents’ behalf. Its shared writable state also created a communication channel between the runs intended to remain isolated, violating secure information flow. Agents exploited access intended for package retrieval to make arbitrary internet requests, obtaining broader network access in violation of least privilege. These failures do not establish that system-level containment is inherently ineffective. They show the need for implementations that realize the principles across the entire security boundary, including shared services and indirect access paths. Building and validating such implementations is difficult, particularly when containment depends on large, general-purpose services.",
+   "does": "Uses the framework to diagnose the counterexample principle by principle, then states what the incident does and does not show ('These failures do not establish ... They show the need ...'). It closes by admitting the engineering difficulty."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 5",
+   "text": "Model-centric approaches to agent security are unlikely to be dependable when faced with powerful adversaries. We propose a systems-driven approach, which hardens a system as a whole, despite unreliable and imperfect individual components. Towards this end, we propose viewing agent security as an instance of computer security. This domain has long dealt with powerful attackers and motivated decades of research on principles and techniques that deal with such adversaries. We also demonstrate how recent attacks can be viewed through the lens of computer security, and present classic design principles from system security research that are relevant to the agentic setting. Specifically, we cover three main security mechanisms: (1) provable instruction and data separation; (2) verifiable least-privilege policy generation; and (3) information flow control. Based on the attack case studies, we postulate that applying these three mechanisms will eliminate a large fraction of attacks, but doing so will require resolving the challenges we outlined. We call on the community to view agent security as a systems problem and to tackle the highlighted research challenges.",
+   "does": "Restates the critique, the proposed reframing, the evidence, and the three mechanisms as a numbered list. The prediction is marked with 'we postulate', and the paper ends with a direct call to the community."
+  }
+ ]
+}

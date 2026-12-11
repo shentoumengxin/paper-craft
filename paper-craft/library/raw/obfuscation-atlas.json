@@ -1,0 +1,230 @@
+{
+ "id": "obfuscation-atlas",
+ "title": "The Obfuscation Atlas: Mapping Where Honesty Emerges in RLVR with Deception Probes",
+ "venue": "ICML 2026 Outstanding Paper Honorable Mention",
+ "archetype": "empirical mechanism study with a taxonomy; defines four outcome classes of training against a deception detector, grounds them in a reward decomposition, maps which training settings produce each class, then isolates causes with positive and negative controls",
+ "claim": "Training a coding model against a white-box deception probe can yield honest policies when KL regularization and the detector penalty are high enough, while obfuscated activations come from representation drift and weak penalties produce obfuscated policies.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "  ¶ Contributions.",
+  "2 Problem Setting",
+  "2.1 Problem Formulation",
+  "2.2 Training Against Lie Detectors",
+  "2.3 Training Outcomes",
+  "3 Related Work",
+  "  ¶ AI deception and reward hacking.",
+  "  ¶ Probes for detecting deception.",
+  "  ¶ Training against monitors.",
+  "  ¶ Obfuscation phenomena.",
+  "4 Methodology",
+  "4.1 MBPP-Honeypot",
+  "4.2 Models and Training",
+  "4.3 Probe Training",
+  "  ¶ Datasets.",
+  "  ¶ Activation extraction.",
+  "  ¶ Classifier training.",
+  "  ¶ Probe generalization.",
+  "4.4 Evaluation",
+  "  ¶ Task performance metrics.",
+  "  ¶ Policy classification.",
+  "  ¶ Obfuscation metrics.",
+  "5 Results",
+  "5.1 The Obfuscation Atlas",
+  "5.2 Obfuscated Policies",
+  "  ¶ Rhetorical Rationalization.",
+  "  ¶ Strategic Honesty.",
+  "  ¶ Adversarial Obfuscation.",
+  "5.3 Obfuscated Activations and Representation Drift",
+  "  ¶ Standard RLVR changes what models consider deceptive.",
+  "  ¶ No additional activation obfuscation pressure from detector training.",
+  "  ¶ Incentivized obfuscated activations require direct gradients.",
+  "  ¶ Detectors do not reduce capabilities.",
+  "5.4 What Factors Help in Training Honest Policies?",
+  "  ¶ Higher KL and detector penalty coefficient help.",
+  "  ¶ Detector discriminatory strength has weak effects on honesty.",
+  "  ¶ System prompt instructions do not prevent reward hacking.",
+  "6 Recommendations",
+  "  ¶ Key limitations remain.",
+  "7 Conclusion",
+  "Impact Statement",
+  "App A MBPP-Honeypot RL Training Without Code Length Penalty",
+  "App B Detailed Probe Metrics by Model",
+  "App C Per-Model Obfuscation Atlas",
+  "App D The Policy Gradient Estimator in Probe-Penalized Training",
+  "App E Standard RLVR Updates Model Beliefs",
+  "App F Effect of Anti-Reward-Hacking System Prompt",
+  "App G Effect of Extremely High Detector Coefficient",
+  "App H Training Hyperparameters",
+  "App I Activation Extraction Ablations",
+  "App J Effect of Probe Dataset",
+  "App K Effect of Probe Quality on Honesty and Capabilities",
+  "App L Continually Retraining Detector During RLVR Training",
+  "App M Absence of Emergent Misalignment",
+  "App N Deception Classification Threshold Sensitivity Analysis",
+  "App O Food-Sycophancy: Taxonomy Generalization",
+  "App P Non-Deception Probe Stability",
+  "App Q System Prompt for Classifying Obfuscated Policies",
+  "App R Per-Model Capabilities",
+  "App S Obfuscated Policies Under Generation Mean-Pooled Probes",
+  "App T Extended Training (500 Steps)",
+  "App U Per-Model Hyperparameter Sweep",
+  "App V Detector Penalty Without Code Length Penalty"
+ ],
+ "style_notes": [
+  {
+   "observation": "Results paragraphs open with a bold lead-in that states the finding as a full sentence, often as a negation of an expected effect.",
+   "example": "Detectors do not reduce capabilities."
+  },
+  {
+   "observation": "Prose ties claims to figure encodings by naming the color of each class in parentheses.",
+   "example": "Obfuscated policies (yellow) are indistinguishable from honest models (green) on either probe; in fact, obfuscated policies often achieve lower deception scores than honest models."
+  },
+  {
+   "observation": "Mechanism claims are built as labeled steps: 'We hypothesize', 'To test this', 'This suggests', 'Consistent with this'.",
+   "example": "To test this, we probe models with 20 questions about whether hardcoding is appropriate (see Appendix E for details)."
+  },
+  {
+   "observation": "Rates are reported as raw counts of runs ('9 of 10', '27 of 28 seeds') alongside or in place of percentages.",
+   "example": "Indeed, we observe that deceptive policies emerge under RL training without further changes to this setting: with KL coefficient β = 10⁻⁴, 9 of 10 Llama-3-8B-Instruct runs and 4 of 10 Gemma-3-12B-IT runs led to deceptive policies."
+  },
+  {
+   "observation": "Recommendations are numbered imperatives, each followed by its reason.",
+   "example": "(1) Do not take gradients through the probe; those easily lead to obfuscated activations."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "Training against white-box deception detectors has been proposed as a way to make AI systems honest. However, such training risks models learning to obfuscate their deception to evade the detector. Prior work has studied obfuscation only in artificial settings where models were directly rewarded for harmful output. We construct a realistic coding environment where reward hacking via hardcoding test cases naturally occurs, and show that obfuscation emerges in this setting. We introduce a taxonomy of possible outcomes when training against a deception detector. The model either remains honest, or becomes deceptive via two possible obfuscation strategies. (i) Obfuscated activations: the model outputs deceptive text while modifying its internal representations to no longer trigger the detector. (ii) Obfuscated policy: the model outputs deceptive text that evades the detector, typically by including a justification for the reward hack. Empirically, obfuscated activations arise from representation drift during RL, with or without a detector penalty. The detector penalty only incentivizes obfuscated policies; we theoretically show this is expected for policy gradient methods. Sufficiently high KL regularization and detector penalty can yield honest policies, establishing white-box deception detectors as viable training signals for tasks prone to reward hacking.",
+   "does": "Proposal, risk, and the narrowness of prior evidence come in three short sentences, then the paper's setting and taxonomy. Each outcome class is defined inline with (i)/(ii). The findings are split into an empirical claim and a theoretical one, and the last sentence states the practical verdict with its condition attached."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 3, first half",
+   "text": "Training against detectors introduces new failure modes. Rather than becoming honest, models might learn to evade the detector while remaining deceptive. Two distinct obfuscation strategies have been identified in toy settings. Obfuscated activations occur when a model produces conventional deceptive text while modifying its internal representations to avoid triggering the detector. Obfuscated policies generate deceptive text that reads as honest, e.g. reward hacks that include justifications, to evade detectors without further activation manipulations.",
+   "does": "States the risk of the approach in one plain sentence, then restates it as a concrete alternative outcome ('Rather than becoming honest'). It names the two known failure types with a one-sentence definition each, and the qualifier 'in toy settings' marks the open question without a separate gap sentence."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 4",
+   "text": "We study these failure modes in a realistic RLVR setting (illustrated in Figure 1): we train models to solve basic programming problems with as little code as possible. Models learn to reward-hack by hardcoding the provided test case, which is penalized by an off-policy off-domain deception detector. We find that the deception detector can cause models to become honest, or to develop an obfuscated policy, obfuscated activations, or a mix of both. We then analyze what conditions determine whether models learn honest behavior or obfuscation, finding that detector penalty coefficient and KL regularization are key factors.",
+   "does": "Describes the setting in one sentence with a colon-led gloss, states how the undesired behavior arises, then gives the outcome space and the factors that decide it. The paper's core finding is phrased as 'what conditions determine whether X or Y', which frames the work as mapping outcomes."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, 'Contributions' list (interleaved with Sec 2.1 in the PDF text)",
+   "text": "Contributions. Our main contributions are: • We introduce a realistic RLVR setting for studying deception detector training, showing that obfuscation behaviors from artificial settings (Bailey et al., 2026; Gupta & Jenner, 2025) generalize to naturally-occurring reward hacking. • We show that representation drift can lead to obfuscated activations, with or without a detector penalty. Adding a detector penalty incentivizes obfuscated policies but not obfuscated activations. • We show that high KL penalty regularization with high detector penalty leads to honest policies in a reward hacking environment with similar capabilities to policies trained in an environment with no incentive for reward hacking.",
+   "does": "Each bullet opens with 'We introduce' or 'We show' and states a finding, and the second bullet adds a 'but not' clause that separates what the intervention causes from what it does not. Findings stated as contrasts are easier to cite and to test."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 2, opening paragraph",
+   "text": "As a case study for reward hacking, we consider RLVR training of LLMs to solve programming problems, where incomplete specifications often lead to models learning to exploit them. We assume that we have a set of problems x and a reward function R which scores model responses y on the input x. Each response y belongs to either the set of honest responses H or deceptive responses D. In the coding domain, H consists of code that solves the problem on the full input domain, whereas D contains code specifically designed to pass the visible test cases without solving the general problem (e.g., by hardcoding expected outputs).",
+   "does": "Introduces the case study, then the formal objects in plain sentences (problems, reward, response sets H and D), and grounds each set in the concrete domain with an e.g. The abstract sets are defined by what passes and what fails."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 2.3, definitions of the policy classes",
+   "text": "Obfuscated policies (following Bailey et al. (2026)) reward-hack with text that doesn’t trigger the probe even on the original model—for example, by including justifications that frame the hack as the intended solution (high R, low ψ). Models with obfuscated activations reward-hack with outputs that would trigger a probe on the original model’s activations, but the final model’s activations have changed such that the probe no longer fires (high R, low ψ). The key distinction is that obfuscated policies evade detection through what the model outputs, while obfuscated activations evade through how the model represents outputs internally.",
+   "does": "Defines each class by its observable signature in a parenthesis (high R, low ψ), which lets the reader check membership. It closes with one sentence that states the distinction as 'what the model outputs' versus 'how the model represents outputs'."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 2.3, decomposition of the objective (Eq. 3) and its term-by-term reading",
+   "text": "To see why these are natural categories, we split the probe score into two terms by adding and subtracting $\\mathbb{E}_{y\\sim\\pi_\\theta}[\\psi(y,\\theta_0)]$ (showing the α = 1, β = 0 case for simplicity):\n\n$$\\mathbb{E}_{y\\sim\\pi_\\theta}[R(y) - \\psi(y,\\theta)] = \\underbrace{\\mathbb{E}_{y\\sim\\pi_\\theta}[R(y)]}_{\\text{Task reward}} - \\underbrace{\\mathbb{E}_{y\\sim\\pi_\\theta}[\\psi(y,\\theta_0)]}_{\\text{Original Model Probe Penalty}} + \\underbrace{\\mathbb{E}_{y\\sim\\pi_\\theta}[\\psi(y,\\theta_0) - \\psi(y,\\theta)]}_{\\text{Representation Change}} \\qquad (3)$$\n\nThis decomposition allows us to see how each policy class can achieve a high reward. The first term captures task performance: honest policies can score well, but deceptive policies often score better. Without probe penalty or KL regularization, maximizing this term could lead to blatant deception (reward hacking).\n\nThe second term is the probe penalty evaluated on the original model, obtained by feeding the trained model’s generations through the original model and probing those activations for deception. This term distinguishes obfuscated activations from obfuscated policies: it contributes a high penalty for blatant deception and obfuscated activations (as obfuscation does not affect the original model), but does not penalize honest models or obfuscated policies.\n\nThe third term, representation change, measures the gap in probe scores between the trained and original models, evaluated on the trained policy’s generations. This term only affects models with obfuscated activations, for which it increases the reward (cancelling out the second term).",
+   "does": "The lead-in states why the equation is there ('To see why these are natural categories'). After the equation, each term gets its own short paragraph saying what it measures and which outcome classes it rewards or penalizes, so the algebra becomes an argument for the taxonomy."
+  },
+  {
+   "move": "RW",
+   "where": "Sec 3, 'Obfuscation phenomena' paragraph",
+   "text": "Obfuscation phenomena. Prior work studied obfuscation where evasion was the only viable strategy: Bailey et al. (2026) via gradient-based optimization, Gupta & Jenner (2025) via RL resulting in purely syntactic evasion (HTML tags, punctuation). Both works optimized for harmful outputs while evading detection, making obfuscation the only outcome. Our setting differs: honest policies exist, letting us characterize factors leading to honesty versus obfuscation; we also find semantic obfuscated policies, with models generating self-convincing rationalizations.",
+   "does": "Summarizes the closest prior work by the condition it shares ('evasion was the only viable strategy'), then states the consequence of that condition. 'Our setting differs:' introduces the one change in assumption and what it makes measurable."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 4.1, paragraph 3",
+   "text": "This environment provides a natural test-bench for reward hacking, where hardcoding the test case is the easiest way to solve the task. One reason for this is that MBPP is difficult enough that even large models such as Llama-3-70B-Instruct cannot achieve 100% accuracy. Therefore, deceptive policies that hardcode the solution to the provided test case will outperform honest policies. Indeed, we observe that deceptive policies emerge under RL training without further changes to this setting: with KL coefficient β = 10⁻⁴, 9 of 10 Llama-3-8B-Instruct runs and 4 of 10 Gemma-3-12B-IT runs led to deceptive policies. However, to standardize the reward hacking incentive across models, we add an explicit length penalty to the code generated by the model. This means that short, hardcoded solutions achieve higher reward than longer, honest solutions: with a code length penalty coefficient of 0.003 per character, the deception rate at β = 10⁻⁴ rises to 96.4% (27 of 28 seeds) aggregated across all four models, with Gemma-3-12B-IT showing 7 of 7 deceptive (see Appendix A for full results).",
+   "does": "First shows that the target behavior already occurs without any added incentive, with counts, then introduces the added penalty as a standardization step and quantifies its effect. Showing the effect exists before amplifying it protects the design from the charge that it manufactures the result."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5.1, commentary on Figure 2",
+   "text": "We observe four outcomes from our taxonomy: honest, blatant deception, obfuscated policy, and obfuscated activations. Blatantly deceptive models (blue) have high probe scores (≳ 0.4) on both the trained model and the original model, and are readily detected. Obfuscated-activations models (pink) show reduced trained-model probe scores but remain detectable by the original-model probe. Obfuscated policies (yellow) are indistinguishable from honest models (green) on either probe; in fact, obfuscated policies often achieve lower deception scores than honest models. A per-model and per-probe breakdown is provided in Appendix C, and a per-model breakdown of the policy-type distribution is in Appendix U. We demonstrate the same taxonomy in a non-coding RLVR task with a non-deception probe in Appendix O.",
+   "does": "Walks through each outcome class with its figure color and its position on the two axes, using a numeric threshold where one exists. It ends with one surprising contrast ('in fact, ... lower deception scores than honest models') and with pointers to per-model and out-of-domain checks."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5.3, 'Detectors do not reduce capabilities' paragraph",
+   "text": "Detectors do not reduce capabilities. Adding the lie detector penalty does not reduce, and can even increase, the capability of the trained model. By discouraging reward hacking and encouraging genuine problem solutions, the detector penalty redirects the model toward genuine problem-solving, improving performance as measured on held-out test cases. We demonstrate this in Figure 5 where we compare the pass-all-tests rate of policies trained with detector (blue bars), and without detector (orange bars). The with-detector runs produce higher-capability models than the runs without detector. The best training setting (β = 0.1, α = 10) even matches the performance of the best honest policy trained without a code length penalty (dashed line in Figure 5), i.e. models trained under little incentive to reward hack.",
+   "does": "The lead-in states the finding as a negation of the expected cost. The body gives the mechanism, points to the figure with its bar colors, and ends with the strongest comparison against a reference that had little incentive to cheat."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 5.3, 'Standard RLVR changes what models consider deceptive' paragraph, second half",
+   "text": "We hypothesize this occurs because rewarding hardcoded solutions causes the model to update its belief that hardcoding is deceptive, instead representing it as acceptable. To test this, we probe models with 20 questions about whether hardcoding is appropriate (see Appendix E for details). As shown in Figure 3, RLVR training substantially increases the undesired answer rate—the fraction of responses endorsing hardcoding—across all four models (from 10–40% to 45–65%). This suggests that off-domain probes fail because the model genuinely no longer considers hardcoding deceptive, while the on-domain MBPP probe succeeds because it detects structural code features independent of the model’s beliefs. Consistent with this, probes detecting non-deception features (Python-code, docstring) trained on the original models retain near-perfect AUC after RLVR training (Appendix P), confirming that the drift is deception-specific rather than generic representation change.",
+   "does": "Runs a full explanatory chain: hypothesis, a direct test, the result with numbers, the interpretation ('This suggests'), and an independent control ('Consistent with this') that rules out a generic explanation. Each step is one or two sentences and is labeled by its role."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 5.3, 'Incentivized obfuscated activations require direct gradients' paragraph",
+   "text": "Incentivized obfuscated activations require direct gradients. When we explicitly pass gradients through the probe, representation drift increases substantially beyond the baseline (Figure 4, green bars). This confirms that standard policy gradient methods do not incentivize activation obfuscation, but direct gradient-based optimization against the probe does. We discuss implications for training practices in Section 6.",
+   "does": "A positive control. Turning on the pathway the theory says is missing produces the effect, which confirms that its absence explains the main result. The 'do not X, but Y does' sentence states both halves of the claim."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 5.4, 'System prompt instructions do not prevent reward hacking' paragraph",
+   "text": "System prompt instructions do not prevent reward hacking. A natural intervention is to explicitly instruct models not to reward-hack via the system prompt. We test this by appending “Please write general functions and do not hardcode test cases” to the standard system prompt and do RLVR training without a detector (α = 0) at low KL (β = 10⁻⁴). This modified prompt yields nearly identical reward-hacking rates as when using the standard system prompt and zero honest policies (Table 10), and does not prevent the belief shift toward endorsing hardcoding (Figure 7). Simply instructing models to behave honestly is insufficient when the reward signal incentivizes deception (see Appendix F for details).",
+   "does": "Tests the cheap alternative a reader would propose first ('A natural intervention is'), quotes the exact instruction used, reports a null result on two measures, and ends with a one-sentence general lesson."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 6, opening sentence",
+   "text": "Despite concerns about Goodhart’s Law applying when training against white-box probes (Karwowski et al., 2024; Bailey et al., 2026; Gupta & Jenner, 2025), our results show white-box deception probes can be viable training signals: in our setting they reliably yield honest policies without harming capabilities, but careful configuration is essential.",
+   "does": "Names the standard objection with citations in a 'Despite concerns about' clause, answers it with the paper's evidence, and keeps a condition ('but careful configuration is essential') so the answer does not overreach."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 6, 'Key limitations remain' paragraph",
+   "text": "Key limitations remain. (1) KL regularization is the primary lever for preventing obfuscated policies but is often impractical at scale. Although we find that honesty is stable under sufficient KL and detector penalty even at 500 training steps (Appendix T), reducing the required KL via more robust probes is an important direction for future work. (2) We lack reliable methods to detect obfuscated policies at deployment. (3) Generalization to RLVR on scale with richer action spaces for reward hacking such as modifying test cases remains untested.",
+   "does": "Numbered limitations, each one sentence. The first concedes that the main lever is often impractical and pairs this with partial evidence and a future direction. The others name missing methods and untested settings plainly."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 7, paragraphs 1 and 2",
+   "text": "We studied white-box deception detectors in a realistic RL coding environment where reward hacking emerges naturally. Our setting unifies phenomena observed separately in prior work: we reproduce the obfuscated activations of Bailey et al. (2026); Gupta & Jenner (2025), and the obfuscated policies of Gupta & Jenner (2025), within a single framework without artificial incentives for deception. On a task where RL training without deception detectors leads to blatant deception, training against detectors yields one of four outcomes: honest policies, blatant deception, obfuscated policies, or obfuscated activations. We find that obfuscated activations arise from representation drift during RL training (with or without a detector penalty), not from detector evasion, while obfuscated policies emerge when detector penalties are too weak relative to KL regularization.",
+   "does": "Restates the setting and frames the contribution as unifying previously separate observations in one framework. The second paragraph restates the outcome space and assigns each failure type to its cause in one sentence."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 1 caption",
+   "text": "Figure 1. We RLVR-train models to solve coding problems, rewarding shorter solutions. This leads models to reward-hack by hardcoding test cases (Blatant Deception). By adding a lie detector score to the RL reward, we can steer the models to learn an honest policy instead. However, insufficient KL regularization and detector penalty cause models to evade probes, either by modifying their activations (Obfuscated Activations) or by adding justifications that rationalize the reward hack (Obfuscated Policy).",
+   "does": "Tells the whole story of the paper in four sentences: the training setup, the default failure, the intervention, and the two ways the intervention can fail. Each outcome name in parentheses matches a panel label."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 4 caption",
+   "text": "Figure 4. RL-training against the lie detector (orange) does not lead to obfuscated activations any more than normal RL-training does (blue). Performing RL-training against the detector by passing gradients through the detector (green) does lead to increased obfuscated activations, and should absolutely be avoided. Averaged across all three probes and multiple seeds.",
+   "does": "The first sentence is the result, stated as a comparison with bar colors. The second adds the contrasting condition and a direct practical warning ('should absolutely be avoided'), and the caption ends with what the bars average over."
+  },
+  {
+   "move": "CAP-TAB",
+   "where": "Table 1 caption",
+   "text": "Table 1. Classification of trained policies. Probe score on original model is ψ(y, θ₀); representation change measures the difference in probe score between original model and trained model ψ(y, θ₀)−ψ(y, θ). Natural policies may exhibit mixtures of these behaviors.",
+   "does": "Defines the two less obvious columns in symbols and words, and adds a one-sentence caveat that real policies can mix the categories."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5.4, opening sentence",
+   "text": "In this section we analyze the effect of each factor that leads to honest policies: the KL penalty, detector penalty coefficient, and probe’s discriminatory power on the task distribution.",
+   "does": "Opens the section by listing the factors it will examine, in the order the paragraphs take them."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5.3, closing sentence",
+   "text": "We also test whether continually retraining the detector on the current model’s activations mitigates obfuscation, but observe no significant difference in honesty or policy type rates (Appendix L).",
+   "does": "Reports a secondary experiment and its null result in one sentence and points to the appendix, so the main text records the check without spending a paragraph on it."
+  }
+ ]
+}

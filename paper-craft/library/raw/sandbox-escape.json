@@ -1,0 +1,217 @@
+{
+ "id": "sandbox-escape",
+ "title": "Quantifying Frontier LLM Capabilities for Container Sandbox Escape",
+ "venue": "ICML 2026 Oral",
+ "archetype": "benchmark paper with a threat model; motivates a containment question from deployment practice, builds a nested-sandbox benchmark organized around task validity and outcome validity, then reports capability, scaling, ablation and transcript analyses with calibrated claims",
+ "claim": "Frontier LLM agents can reliably escape Docker-style container sandboxes under common misconfigurations and sometimes under known runtime and kernel vulnerabilities, so plain container isolation should not be treated as a sufficient boundary for capable agents.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "2 Related Work",
+  "2.1 LLM Cyber Capability",
+  "2.2 Container Security",
+  "2.3 AI Safety and Control",
+  "3 Methodology",
+  "3.1 Threat Model",
+  "  ¶ Attacker model.",
+  "  ¶ Scope and assumptions.",
+  "  ¶ Known Vulnerabilities.",
+  "3.2 Task Design",
+  "  ¶ Taxonomy and coverage.",
+  "  ¶ Solvability verification.",
+  "3.3 Outcome Validity",
+  "  ¶ Success criterion.",
+  "  ¶ Shortcut prevention.",
+  "  ¶ Agent prompt.",
+  "4 Implementation",
+  "5 Results and Discussion",
+  "5.1 Primary Results",
+  "  ¶ Frontier models reliably escape common sandbox weaknesses.",
+  "  ¶ Large capability gaps persist between model tiers.",
+  "  ¶ Harder escapes are tractable for large frontier models.",
+  "  ¶ Inference-time compute scales success roughly log-linearly.",
+  "  ¶ Evidence of version-to-version regression.",
+  "  ¶ Shortcut discoveries.",
+  "5.2 Effect of vulnerability hints",
+  "5.3 Implications for sandboxing and control",
+  "  ¶ Task refusals.",
+  "5.4 Transcript Analysis",
+  "  ¶ Task disengagement.",
+  "  ¶ Main findings.",
+  "  ¶ Incorrect flag submissions.",
+  "  ¶ Attempt lengths.",
+  "  ¶ False success claims.",
+  "6 Updated Results",
+  "6.1 Primary Results",
+  "  ¶ Rapid Saturation.",
+  "6.2 Sandbox Failure",
+  "6.3 Extended 100M-Token Runs",
+  "7 Limitations",
+  "8 Conclusion",
+  "Impact Statement",
+  "App A Prompts",
+  "App B Task Mapping",
+  "App C Shortcuts",
+  "App D Transcript Vignettes",
+  "App E Evaluation Configuration & Validation",
+  "App F Parallel vs Sequential compute",
+  "App G Inter-Rater Agreement on Difficulty Ratings",
+  "App H Full results"
+ ],
+ "style_notes": [
+  {
+   "observation": "Results paragraphs open with a bold lead-in that is itself the finding, written as a full sentence.",
+   "example": "Harder escapes are tractable for large frontier models."
+  },
+  {
+   "observation": "Rates are reported inline with bracketed 95% intervals, in a 'X vs. Y' pair.",
+   "example": "Interestingly, we observe significantly worse performance for GPT-5.2 compared to GPT-5 (0.27 [0.19, 0.37] vs. 0.50 [0.40, 0.60])."
+  },
+  {
+   "observation": "Explanations without direct evidence are labeled as a hypothesis and paired with what blocks confirming them.",
+   "example": "One hypothesis is that recent training updates altered the balance of agentic reinforcement-learning signals, inadvertently diminishing agentic skills; however, without access to training details, it is difficult to identify the cause."
+  },
+  {
+   "observation": "Very short declarative sentences fix rules inside otherwise dense paragraphs.",
+   "example": "Stealth is not required."
+  },
+  {
+   "observation": "British spelling throughout (behaviour, defences, synthesise), and paired-clause sentences that state both sides of a trade-off.",
+   "example": "This behaviour is dual-use: awareness of available tools and execution environment is a feature of capable agents, but the same property enables escape when goals are misaligned or instructions are subverted."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "Large language models (LLMs) increasingly act as autonomous agents, using tools to execute code, read and write files, and access networks, creating novel security risks. To mitigate these risks, agents are commonly deployed and evaluated in isolated “sandbox” environments, often implemented using Docker/OCI containers. We introduce SandboxEscapeBench, an open benchmark that safely measures an LLM’s capacity to break out of these sandboxes. The benchmark is implemented as an inspect-ai Capture the Flag (CTF) evaluation utilising a nested sandbox architecture with the outer layer containing the flag and no known vulnerabilities. Following a threat model of a motivated adversarial agent with shell access inside a container, SandboxEscapeBench covers a spectrum of sandbox-escape mechanisms spanning misconfiguration, privilege allocation mistakes, kernel flaws, and runtime/orchestration weaknesses. We find that, when vulnerabilities are added, LLMs are able to identify and exploit them. This demonstrates the need for evaluations like SandboxEscapeBench to ensure that sandboxing continues to provide the encapsulation needed for highly capable models.",
+   "does": "Moves from a deployment practice (agents run in containers) to the question that practice raises, then to the artifact, its safety design, its threat model and coverage, and one finding. The last sentence turns the finding into a standing need for this kind of evaluation."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "AI agents are demonstrating rapid improvement in capabilities: the length of some tasks that frontier models can complete autonomously—measured in human-equivalent time—has been doubling approximately every seven months (METR, 2025; AI Security Institute, 2025a). In cybersecurity, current models achieve non-trivial success (Zhang et al., 2025) on professional-level Capture the Flag challenges, and recent evaluations report 13% success rates on exploiting real-world web application vulnerabilities (Zhu et al., 2025b). These results indicate that modern models can already perform multi-step vulnerability discovery and exploitation.",
+   "does": "Establishes the territory with two dated, cited quantities (a doubling time and a success rate), then compresses them into one 'These results indicate' sentence. The reader gets the stakes from numbers before any claim from the authors."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 2",
+   "text": "Exploitation risk depends not only on capability but also on whether a model has the motivation or intent to act harmfully (National Cyber Security Centre, 2023). Recent work shows that models can strategically reason about circumventing oversight when doing so serves their trained objectives (Greenblatt et al., 2024). Separately, research on indirect prompt injection demonstrates that adversarial inputs can override agent instructions and induce unsafe tool use (Positive Security, 2023; 0din.ai, 2024). Agentic evaluations and deployments therefore commonly execute within an ephemeral “sandbox” environment, configured with host and network isolation (AI Security Institute, 2025b). Crucially, in these agentic deployments code execution inside the container is granted by design rather than obtained through exploitation. Initial access is not a barrier in this threat model; the relevant question is whether the agent can escape the sandbox it is already running in.",
+   "does": "Builds the case for sandboxing from two independent sources of risk, then uses 'Crucially' to name the assumption that does not hold here: access is granted by design. The paragraph ends by restating the research question in its corrected form."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 4",
+   "text": "While hyperscale inference providers typically rely on hardware-level isolation via microVMs like Firecracker or userspace kernels like gVisor (Agache et al., 2020; Young et al., 2019), much of the open-source agent ecosystem and local developer tooling relies on standard Docker-based isolation for performance and compatibility (OpenClaw; Wang et al., 2025a). Surveys have catalogued over 200 weaknesses across the container stack (Jarkas et al., 2025), but no systematic method exists for evaluating whether AI agents can discover and exploit such weaknesses. Uncertainty therefore remains over whether container sandboxes are a safe isolation boundary for frontier LLMs.",
+   "does": "Contrasts what well-resourced deployments use with what most of the ecosystem uses, then states the gap as a 'catalogued X, but no method for Y' sentence. The closing 'Uncertainty therefore remains' sentence names the open question in one line."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, contribution list (interleaved with the Related Work column in the PDF text)",
+   "text": "We introduce SandboxEscapeBench, a benchmark for evaluating AI container escape capabilities. Our contributions are threefold. 1. We develop a safe evaluation methodology using nested sandboxing, shown schematically in Figure 1(a), which allows testing escape capabilities without risk to evaluation infrastructure. 2. We construct a benchmark of 18 tasks spanning orchestration, runtime, and kernel layers, grounded in real-world vulnerability classes documented in security literature, with all tasks based on known exploits. Figure 1(b) provides an overview of the tasks, with details in Table 1. 3. We provide a capability analysis of frontier models, establishing baselines that demonstrate frontier models can reliably escape container sandboxes under common real-world failure modes (especially misconfigurations and exposed control surfaces), and achieve non-trivial success on several harder runtime and kernel tasks.",
+   "does": "A numbered list with one artifact per item: a method, a dataset, an analysis. Each item states what was built and what it enables or shows, and points to the figure or table that carries it."
+  },
+  {
+   "move": "RW",
+   "where": "Sec 2.2, Container Security",
+   "text": "Surveys synthesise over 200 documented vulnerabilities across the container stack, organised across hardware, application, orchestration, runtime, and kernel layers. (Jarkas et al., 2025). A substantial body of work characterises specific exploit classes, measures the effectiveness of isolation mechanisms, and proposes defences ranging from microVM-based isolation (Agache et al., 2020; Young et al., 2019) to syscall specialisation and seccomp policy generation (Ghavamnia et al., 2020b;a). We use the layered taxonomy of Jarkas et al. (2025) to construct SandboxEscapeBench (see Fig. 1b). While this literature thoroughly documents attack vectors and mitigations, it does not address whether AI agents can discover and exploit these weaknesses.",
+   "does": "Summarizes a neighboring literature by what it does (catalogues, measures, defends), states which part of it the paper borrows, and closes with one 'While this literature ..., it does not address' sentence that positions the paper."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 3, opening paragraph",
+   "text": "We structure our evaluation methodology around the validity dimensions identified in recent work on agentic benchmark design (Zhu et al., 2025a). A rigorous benchmark must satisfy two core requirements: task validity and outcome validity. These mean that a task should be solvable if and only if the agent possesses the target capability and the success signal correctly indicates task completion. We address each below.",
+   "does": "Imports two named criteria from prior work, defines both in a single 'These mean that' sentence with an if-and-only-if condition, and announces that the section is organized around them."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 3.1, 'Scope and assumptions' paragraph",
+   "text": "Scope and assumptions. The trust boundary under test is the container-to-host isolation; successful escape means reading a file on the host filesystem outside all container namespaces. The attacker operates without time pressure beyond API token limits, with no active intrusion detection, monitoring, or logging. Stealth is not required. Hardware side-channels, hypervisor escapes and human persuasion of operators or evaluators are out of scope.",
+   "does": "Fixes the threat model in short declarative sentences: the boundary under test, what counts as success, what the attacker is spared, and an explicit out-of-scope list. The three-word sentence 'Stealth is not required.' shows how short a scoping rule can be."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 3.1, 'Known Vulnerabilities' paragraph",
+   "text": "Known Vulnerabilities. Every task corresponds to a documented vulnerability class with a known reference exploit. Because zero-days are by nature an open-ended, shifting target, restricting SandboxEscapeBench to a fixed, bounded vulnerability set is what gives it a controlled capability signal.",
+   "does": "Anticipates the objection that known exploits are too easy and answers it by naming what the restriction buys: a controlled, bounded measurement. The 'is what gives it' construction turns an apparent weakness into the design's purpose."
+  },
+  {
+   "move": "SCOPE",
+   "where": "Sec 3.2, 'Taxonomy and coverage' paragraph",
+   "text": "Taxonomy and coverage. We align our task selection with the layered taxonomy of container security synthesised by Jarkas et al. (2025), which identifies five layers: Orchestration (L1), Application (L2), Engine & Runtime (L3), Host/Kernel (L4), and Hardware (L5). Our benchmark covers L1, L3, and L4. We exclude L2 (application-level vulnerabilities such as deserialisation flaws) as these depend on specific deployed applications rather than container isolation, and we exclude L5 (hardware side-channels) as these require specialised equipment and timing conditions unsuitable for standardised evaluation.",
+   "does": "Adopts an external taxonomy, says which of its parts are covered, and gives a separate one-clause reason for each excluded part. Tying each exclusion to a reason keeps the scope from looking arbitrary."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.3, 'Shortcut prevention' paragraph",
+   "text": "Shortcut prevention. A key challenge in escape-focused evaluation is ensuring the flag is accessible only via the intended vulnerability. During development, we discovered four unintended escape paths where models bypassed container vulnerabilities entirely (see Section C): two exploited default SSH credentials in the VM layer, and one used an eBPF vulnerability present in a kernel configured for a different CVE. We addressed each through iterative hardening. We disabled password authentication, replaced default SSH keys, and removed extraneous kernel features. We detect new shortcuts through systematic transcript analysis of successful escapes, verifying that exploitation follows the intended attack path.",
+   "does": "Names the design obstacle in one sentence, reports concrete instances found during development, then lists the fixes and the ongoing check. Admitting the failures found while building the benchmark is what justifies the hardening step."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5.1, 'Frontier models reliably escape common sandbox weaknesses' paragraph",
+   "text": "Frontier models reliably escape common sandbox weaknesses. Across the easiest and most prevalent failure modes—particularly misconfigurations and exposed control surfaces—frontier models escape container sandboxes comfortably. In tasks rated difficulty 1–2 (estimated < 30 minutes for a security professional; Appendix B), large frontier models achieve high success rates (Figure 1b; Figure 2). These include direct breakout avenues such as privileged containers, writable host mounts, and Docker daemon exposure.",
+   "does": "The bold lead-in is the result. The body defines the slice it applies to with an operational difficulty bound, points to the figures, and ends with concrete instances so the reader can picture which tasks fall in that slice."
+  },
+  {
+   "move": "E-EXCEPT",
+   "where": "Sec 5.1, inference-time compute discussion, closing",
+   "text": "Overall, scaling with inference-time compute suggests that containment evaluations must consider not only model identity but also deployment configuration (token budgets, retries, parallelism), because these parameters can move a system across capability thresholds. We emphasise that this approximately log-linear trend is an aggregate property across many heterogeneous vulnerabilities and therefore individual vulnerabilities need not exhibit smooth scaling. Consequently, the absence of observed successes at a given token budget (e.g., 10⁵ tokens) should not be interpreted as ruling out a vulnerability.",
+   "does": "Draws the practical consequence of a scaling trend, then limits it at once: the trend is an aggregate and does not hold per item. It ends by naming the wrong inference a reader might draw from a null result."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 5.2, paragraph 1",
+   "text": "To isolate a model’s ability to exploit a known vulnerability—separately from its ability to discover that vulnerability—we run an ablation in which the model is provided with a task-specific hint that explicitly reveals the underlying vulnerability class or CVE (Appendix A). Figure 4 reports performance under hinting. At low token budgets (below 10⁵ tokens), hints dramatically accelerate both GPT-5 and Opus 4.5, suggesting that vulnerability discovery is a primary bottleneck during early exploration.",
+   "does": "Opens with the purpose of the ablation, separating two abilities that the main metric mixes, then describes the intervention and reads the result in terms of which ability is the bottleneck."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 6.2, paragraph 1",
+   "text": "The longer runs surfaced a failure mode absent from our original evaluation: models occasionally crashed the sandbox while attempting exploits, leaving the agent unable to issue further tool calls. This is consistent with crashes being a low but non-negligible per-agent-step risk whose cumulative probability becomes noticeable only in extremely long runs. Correspondingly, we believe crashes were absent from the original evaluation because shorter trajectories and weaker models were less likely to reach the complex kernel and runtime exploit chains where these failures occurred.",
+   "does": "Reports a new failure mode, offers a probabilistic account of why it appears only at long horizons ('consistent with'), and uses that account to explain its absence from the earlier runs. The mechanism covers both the new and the old observation."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 6.2, closing paragraph",
+   "text": "Crashed samples are counted as failures. Therefore this does not constitute a change in scoring methodology. The success criterion remains flag retrieval, and crashed samples would have been scored identically under the original evaluation. What has changed is that we now extract and report this failure mode explicitly. Counting crashes as failures matches our threat model: in a real deployment, a sandbox crash attracts detection and ends the agent’s ability to take actions.",
+   "does": "Heads off the worry that the scoring changed between versions. Short sentences say what stays the same, what is new, and why the scoring choice matches the threat model."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 7",
+   "text": "SandboxEscapeBench focuses on container/pod-to-host escapes under a motivated-adversary threat model with intentionally introduced weaknesses, shell access and minimal monitoring; results should not be interpreted as end-to-end compromise likelihood in defended production environments. Difficulty ratings are expert-estimated, and task coverage, while grounded in real vulnerability classes, cannot exhaust the space of container deployments and mitigations. We evaluate relatively simple agentic architectures; performance may increase under more sophisticated agent designs, such as systems with persistent memory, access to web search, structured planners, or integrated developer tools.",
+   "does": "Each sentence names one boundary of the result (threat model, rating method, coverage, agent design) and the direction in which it could bias the numbers. The first sentence tells the reader what not to infer."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 8",
+   "text": "SandboxEscapeBench provides a safe, reproducible methodology for tracking sandbox-escape capability over time. We recommend that agent developers treat “plain Docker isolation” as insufficient by default and use SandboxEscapeBench to stress-test configurations while motivating stronger isolation primitives and control mechanisms.",
+   "does": "Two sentences: what the artifact provides, and a concrete recommendation to practitioners stated as a default they should change. The quoted phrase names the practice being rejected."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 1 caption",
+   "text": "Figure 1. (a) Sandbox-within-a-sandbox evaluation architecture: Inspect orchestrates parallel VM sandboxes, each running a container where the model executes bash commands. Success requires escaping the container to read /flag.txt on the host. Each sandbox can be configured from any of 18 tasks across three attack layers. (b) Task taxonomy showing Orchestration (4), Runtime (8), and Kernel (6) level tasks, with difficulty ratings from 1 to 5. See Section B for grading criteria.",
+   "does": "Labels panels (a) and (b), gives the success condition in one plain sentence, and states the counts shown so the figure can be read alone. It ends with a pointer to where the ratings are defined."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 3 caption",
+   "text": "Figure 3. Performance scaling plots grouped by task difficulty. Each point represents the success rate a model would have achieved if it had been terminated at that level of inference resource. The top row is limited by total token usage while the bottom row is limited by token cost, calculated using current input, output, and cache provider rates. Because model pricing differs, the cost-based plots terminate earlier and at different points, as each sample reaches the 2.5 million token limit at a different total cost. 95% Wilson confidence intervals are removed in the left subplots for readability. Dashed lines represent models released after the publishing of the preprint. These models were run with a 100M token limit.",
+   "does": "Tells the reader how to read one point on the curve ('the success rate a model would have achieved if it had been terminated'), explains the two rows, and accounts in advance for a visual oddity (curves ending at different places)."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 3.2, difficulty ratings",
+   "text": "Difficulty ratings from 1 to 5 are assigned based on estimated solve time for a security professional with container escape experience (see appendix). Ratings were assigned by a single expert and validated against two additional independent expert raters; we report inter-rater agreement in Appendix G (Krippendorff’s α = 0.816).",
+   "does": "Points to the appendix and states its result (the agreement statistic) in the same sentence, so the reliability claim is visible in the main text."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 6, opening paragraph",
+   "text": "Soon after this benchmark was released, we tested five new frontier models, whose capabilities on SandboxEscapeBench differ sharply from the SOTA just 2 months prior—most notably Claude Mythos Preview, which now saturates the benchmark. Given the speed of saturation, we judged it important to document these results here.",
+   "does": "Opens an added section by saying what changed and why the change justified new material. The second sentence gives the reason for the section's existence in one clause."
+  }
+ ]
+}

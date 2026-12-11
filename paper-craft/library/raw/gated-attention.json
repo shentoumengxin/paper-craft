@@ -1,0 +1,192 @@
+{
+  "id": "gated-attention",
+  "title": "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free",
+  "venue": "NeurIPS 2025 Best Paper",
+  "archetype": "Systematic architecture ablation with mechanism analysis: compares many variants of one design change at scale, picks the best, then isolates the properties behind its effect with targeted ablations.",
+  "claim": "A head-specific sigmoid gate after scaled dot-product attention consistently improves LLM quality and training stability, because it adds non-linearity to the low-rank value-output mapping and introduces query-dependent sparsity, which also removes attention sinks and helps long-context extension.",
+  "skeleton": [
+    "Abstract",
+    "1 Introduction",
+    "2 Gated-Attention Layer",
+    "2.1 Preliminary: Multi-Head Softmax Attention",
+    "  ¶ QKV Linear Projections:",
+    "  ¶ Scaled Product Dot-Product Attention (SDPA):",
+    "  ¶ Multi-Head Concatenation:",
+    "  ¶ Final Output Layer:",
+    "2.2 Augmenting Attention Layer with Gating Mechanisms",
+    "3 Experiments",
+    "3.1 Experimental Setups",
+    "  ¶ Model Architecture and Training Settings",
+    "  ¶ Evaluation",
+    "3.2 Main Results",
+    "3.2.1 Gated Attention for MoE models",
+    "3.2.2 Gated Attention for Dense Models.",
+    "4 Analysis: Non-Linearity, Sparsity, and Attention-Sink-Free",
+    "4.1 Non-linearity Improves the Expressiveness of Low-Rank Mapping in Attention",
+    "4.2 Gating Introduces Input-Dependent Sparsity",
+    "4.3 SDPA Output Gating Reduces Attention-Sink",
+    "4.4 SDPA Output Gating Facilitates Context Length Extension",
+    "5 Related Works",
+    "5.1 Gating in Neural Networks",
+    "5.2 Attention Sink",
+    "6 Conclusion",
+    "Limitations",
+    "App A Supplement Experiments"
+  ],
+  "style_notes": [
+    {
+      "observation": "Findings are listed inline with roman numerals, each led by a short bold claim, then one or two sentences of evidence.",
+      "example": "(iv) Sigmoid Activation is Better. Replacing the activation function in the most effective gating configuration (row 5) with SiLU (row 15) leads to less improvement."
+    },
+    {
+      "observation": "Claims about tables cite the exact rows being compared in parentheses, so every sentence can be checked against a cell.",
+      "example": "When increasing the maximum LR, baselines encounter convergence issues (row 6, 12)."
+    },
+    {
+      "observation": "Measured observations are stated flat, while explanations are hedged with 'likely', 'may' or 'we hypothesize'.",
+      "example": "From these observations, we hypothesize that adding gating helps the model adapt to the context-length extension."
+    },
+    {
+      "observation": "Analysis subsection titles are full declarative findings.",
+      "example": "Non-linearity Improves the Expressiveness of Low-Rank Mapping in Attention"
+    },
+    {
+      "observation": "Short symbolic labels for design positions (G1 to G5) are defined once against a figure and then used in place of long descriptions.",
+      "example": "Specifically, we introduce gating at distinct positions (Fig. 1): after the query (G4 ), key (G3 ), and value projections (G2 ); following the Scaled Dot Product Attention (SDPA) outputs (G1 ); and after the final dense output layer (G5 )."
+    }
+  ],
+  "passages": [
+    {
+      "move": "ABS",
+      "where": "Abstract",
+      "text": "Gating mechanisms have been widely utilized, from early models like LSTMs (Hochreiter & Schmidhuber, 1997) and Highway Networks (Srivastava et al., 2015) to recent state space models (Gu & Dao, 2023), linear attention (Hua et al., 2022), and also softmax attention (Lin et al., 2025). Yet, existing literature rarely examines the specific effects of gating. In this work, we conduct comprehensive experiments to systematically investigate gating-augmented softmax attention variants. Specifically, we perform a comprehensive comparison over 30 variants of 15B Mixture-of-Experts (MoE) models and 1.7B dense models trained on a 3.5 trillion token dataset. Our central finding is that a simple modification—applying a head-specific sigmoid gate after the Scaled Dot-Product Attention (SDPA)—consistently improves performance. This modification also enhances training stability, tolerates larger learning rates, and improves scaling properties. By comparing various gating positions and computational variants, we attribute this effectiveness to two key factors: (1) introducing non-linearity upon the low-rank mapping in the softmax attention, and (2) applying query-dependent sparse gating scores to modulate the SDPA output. Notably, we find this sparse gating mechanism mitigates ‘attention sink’ and enhances long-context extrapolation performance, and we also release related codes and models to facilitate future research.",
+      "does": "Moves from 'widely used' to 'rarely examined' in two sentences, states the experimental scale as concrete numbers, and labels one sentence 'Our central finding'. The two numbered causal factors turn an empirical result into an explanation."
+    },
+    {
+      "move": "I-OPEN",
+      "where": "Sec 1, paragraph 1, first half",
+      "text": "Gating mechanism is well-established in neural networks. Early architectures, such as LSTMs (Hochreiter & Schmidhuber, 1997), Highway Networks (Srivastava et al., 2015) and GRUs (Dey & Salem, 2017), pioneer the use of gating to control information flow across time steps or layers and improve gradient propagation. This principle persists in modern architectures. Recent sequence modeling works, including state-space models (Gu & Dao, 2023; Dao & Gu, 2024) and attention mechanisms (Hua et al., 2022; Sun et al., 2023; Qin et al., 2024a; Yang et al., 2024b; Lin et al., 2025) commonly apply gating, often to modulate the outputs of token-mixer components.",
+      "does": "Opens with a five-word claim, then traces the idea from early to current architectures with short bridging sentences ('This principle persists'). The history shows the component is everywhere, which sets up the point that nobody has isolated what it does."
+    },
+    {
+      "move": "I-GAP",
+      "where": "Sec 1, paragraph 1, second half",
+      "text": "Despite its widespread adoption and empirical success, the function and impact of gating mechanisms remain insufficiently explored beyond their initial intuition. Insufficient understanding hinders assessing gating’s true contribution, especially when confounded with other architectural factors. For instance, while Switch Heads (Csordas et al., 2024a;b) introduces a sigmoid gating to select top-K attention head experts, our experiments reveal an interesting finding (Appendix A.1): substantial performance gains persist even when reduced to a single expert, where the gate simply modulates the value output. This strongly suggests the gating itself provides significant intrinsic value, separate from the routing mechanism. Similarly, in Native Sparse Attention (NSA) (Yuan et al., 2025), while overall performance improvements are demonstrated, they do not disentangle the contributions of its gating mechanism from the effects of the sparse attention design itself. These considerations underscore the need to rigorously disentangle the effects of gating from other architectural components.",
+      "does": "Frames the gap as a confound and proves it with the authors' own small experiment on a prior method. Concrete evidence that prior gains were misattributed makes the need for disentangling hard to dismiss."
+    },
+    {
+      "move": "I-INSIGHT",
+      "where": "Sec 1, paragraph 2",
+      "text": "In this work, we investigate gating mechanisms in the standard softmax attention (Vaswani, 2017) (Sec.2.2). Specifically, we introduce gating at distinct positions (Fig. 1): after the query (G4 ), key (G3 ), and value projections (G2 ); following the Scaled Dot Product Attention (SDPA) outputs (G1 ); and after the final dense output layer (G5 ). Our exploration covers gating variants including elementwise and headwise, head-specific and head-shared, as well as additive and multiplicative forms. We find that: (i) applying SDPA output head-specific gating (G1 ) yields the most significant performance improvements (e.g., up to 0.2 PPL reduction and 2 points on MMLU); (ii) the SDPA output gating also improves training stability, nearly eliminating loss spikes, enabling larger learning rates and enhancing model scalability.",
+      "does": "Lays out the design space as named axes with short labels tied to a figure, then gives the two headline findings with numbers. The reader sees how wide the search was before learning which point in it won."
+    },
+    {
+      "move": "I-CONTRIB",
+      "where": "Sec 1, final paragraph",
+      "text": "In summary, our work highlights the impact of gating in standard attention layers on the performance and behaviors of models. By evaluating gating variants, we uncover their ability to introduce non-linearity and sparsity, and eliminate attention sinks. These findings deepen our understanding of the mechanisms of gated attention. We will open-source our attention-sink-free models to advance future research.",
+      "does": "Four short sentences cover scope, findings, contribution type (understanding), and released artifacts. It works as a contribution statement without a bullet list."
+    },
+    {
+      "move": "PLAIN",
+      "where": "Sec 2.2, after Eq. 5",
+      "text": "The gating score, σ (XWθ ), effectively acts as a dynamic filter, controlling the information flow from Y by selectively preserving or erasing its features.",
+      "does": "Restates a formula as an everyday image (a filter that keeps or erases features). One sentence gives the reader an intuition they can carry through the rest of the paper."
+    },
+    {
+      "move": "E-SETUP",
+      "where": "Sec 3.1, paragraph 'Model Architecture and Training Settings'",
+      "text": "We conduct experiments on both MoE models (15B total parameters with 2.54B activated, 15A2B) and dense models (1.7B total parameters). The 15A2B MoE models utilize 128 total experts with top-8 softmax gating, fine-grained experts (Dai et al., 2024), global-batch LBL (Qiu et al., 2025), and z-loss (Zoph et al., 2022). We adopt group query attention (GQA) (Ainslie et al., 2023) for the attention part. We train the models on subsets of a 3.5T high-quality tokens, encompassing multilingual, math, and general knowledge content. The context sequence length is set to 4096. More detailed configurations, such as learning rate and batch size (bsz), will be introduced in each part. Other hyperparameters follow the default values of the AdamW optimizer. Since the parameters and flops introduced by the gating are small, the wall-time latency introduced by gating is less than 2%.",
+      "does": "Gives model sizes, architecture choices, data and sequence length in short declarative sentences, and defers per-experiment settings. The last sentence reports the cost of the change, answering the practitioner's first question."
+    },
+    {
+      "move": "E-CONTROL",
+      "where": "Sec 3.2.1, paragraph 1",
+      "text": "To provide a fair comparison, we supplement the vanilla MoE baseline (row 1) with parameter expansion methods, including increasing the number of key-value heads (row 2), increasing the number of query heads (row 3), and increasing both the total and activated number of experts (row 4). These methods introduce a comparable or greater number of parameters than the gating mechanisms.",
+      "does": "Adds baselines that spend the same or more parameters in other ways, which rules out 'more parameters' as the explanation. Each baseline is tied to a table row so the reader can check it."
+    },
+    {
+      "move": "E-MAIN",
+      "where": "Sec 3.2.1, closing paragraph",
+      "text": "Overall, adding gating at the value layer (G2 ) and SDPA output (G1 ) reduces PPL by more than 0.2, outperforming various parameter-expanding baselines. However, gating at G1 achieves better PPL and benchmark results. As long as different heads receive distinct gating scores, the granularity of gating and the choice of activation function have relatively minor impacts. We will further analyze the reasons behind these observations in Analysis (Sec 4.2).",
+      "does": "Summarizes a large ablation table in three claims: what works, which variant is best, and which factors matter little. It then defers the 'why' to the analysis section, so the results section stays descriptive."
+    },
+    {
+      "move": "M-EQ",
+      "where": "Sec 4.1, Eqs. 7-8",
+      "text": "From Equ. 6, we can merge WVk WOk into one low-rank linear mapping applied over all Xj as dk < dmodel . With GQA, WV is shared among heads within the same group, further diminishing the expressiveness. Given that adding non-linearity between two linear mappings can improve their expensiveness (Montufar et al., 2014), we have two modifications to mitigate the low-rank problem:\n$$o_i^k = \\left( \\sum_{j=0}^{i} S_{ij}^k \\cdot \\text{Non-Linearity-Map}(X_j W_V^k) \\right) W_O^k, \\qquad (7)$$\n$$o_i^k = \\text{Non-Linearity-Map}\\left( \\sum_{j=0}^{i} S_{ij}^k \\cdot X_j W_V^k \\right) W_O^k. \\qquad (8)$$\nNotably, adding gating at the G2 (Tab. 3 row 3) position corresponds to the first modification (Equ. 7), while adding gating (row 4) or group normalization (row 5) at the G1 position corresponds to the second (Equ. 8). This also explains why adding gating or normalization at the G5 position after WO has no effect (Tab. 1 row 9) — it does not address the lack of non-linearity between WV and WO .",
+      "does": "The lead-in names the structural weakness the equations fix. The follow-up maps each empirical variant onto one of the two equations and uses the same account to explain a null result, which shows the formalism predicts the table."
+    },
+    {
+      "move": "E-MECH",
+      "where": "Sec 4.2, observation (iii) 'Query-Dependency Matters'",
+      "text": "The scores for value gating (G2 ) are higher than those for SDPA output gating (G1 ), and the performance is inferior. This suggests that gating score sparsity is more effective when query-dependent rather than determined by the key and value. Specifically, SDPA output gating scores are derived from the hidden states corresponding to the current query (e.g. the Non-Linearity-Map in Eq 8 depends on Xi ), whereas value gating scores are derived from hidden states associated with past keys and values (e.g. the Non-Linearity-Map in Eq 7 depends on each Xj ). This implies that gating score sparsity may filter out irrelevant contextual information for the query.",
+      "does": "Pairs two measured differences (score level and performance), proposes the property that separates the two variants, and grounds it in which input each gate reads. The hedged last sentence offers a functional story without overclaiming."
+    },
+    {
+      "move": "E-CONTROL",
+      "where": "Sec 4.2, observation (iv) 'Less Sparse Gating is Worse'",
+      "text": "To further validate the importance of gating score sparsity, we reduce sparsity from the gating formulation. Specifically, we replace the sigmoid function with a modified Non-Sparse (NS) version:\n$$\\text{NS-sigmoid}(x) = 0.5 + 0.5 \\cdot \\text{sigmoid}(x),$$\nwhich constrains the gating scores between [0.5, 1.0]. This ensures introducing non-linearity while removing gating score sparsity. As shown in Tab. 4 row (7), the gains of NS-sigmoid gating are inferior to those of SDPA output sigmoid gating.",
+      "does": "Builds a variant that keeps one candidate cause (non-linearity) and removes the other (sparsity), and says so in one sentence. A single targeted change separates two explanations that the main result left entangled."
+    },
+    {
+      "move": "E-MECH",
+      "where": "Sec 4.3, closing paragraph",
+      "text": "Collectively, these observations indicate that input-dependent, head-specific gating of the SDPA output introduces significant sparsity, thereby mitigating the attention sink. Furthermore, sparsity in the SDPA outputs reduces massive activations within the model, with increased sparsity leading to smaller activations. This may explain the improved training stability with gating: by reducing massive activations, the model is less susceptible to numerical errors during BF16 training (Budzinskiy et al., 2025). We also observe that massive activations originate primarily from early layers (e.g., layer 5), where the FFN outputs large values, consistent with (Yona et al., 2025). Once added to the residual stream, these activations are propagated through subsequent layers via the pre-norm mechanism. This aligns with the effectiveness of sandwich normalization (Ding et al., 2021) in enhancing training stability (Table 2, row 7): applying LayerNorm to the FFN output prevents these large activations from entering the residual stream.",
+      "does": "Links the mechanism finding back to an earlier, unexplained result (training stability) through one intermediate quantity. It then checks the story against a different method's known effect, so two separate results support one causal chain."
+    },
+    {
+      "move": "E-EXCEPT",
+      "where": "Sec 4.4, observations (i)-(ii)",
+      "text": "We observe the following: (i) Under the 32k setting, models with gating slightly outperform the baseline. This suggests that within the training length, the attention sink phenomenon may not hurt the model’s long-context performance. (ii) When the context length is extended to 128k using YaRN, both the baseline and gated models experience a decline within the original 32k range. This observation is consistent with previous works on extending context length by modifying RoPE (Chen et al., 2023; Peng et al., 2023; Dong et al., 2025). Even though the decline is less pronounced for models with gating.",
+      "does": "Reports the regime where the method gives only a small gain and draws the limiting conclusion from it. Admitting that both models degrade under extension makes the later claim of a gap at longer lengths easier to trust."
+    },
+    {
+      "move": "RW",
+      "where": "Sec 5.1, final part",
+      "text": "The work most closely related to ours is Quantizable Transformers (Bondarenko et al., 2023), which also finds that applying gating in softmax attention alleviates extreme attention concentration and outliers in hidden states in encoder models like BERT and ViT. While this work primarily leverages gating to eliminate outliers for model quantization, we provide a detailed analysis of various gating variants, uncovering their benefits through enhanced non-linearity and sparsity, as well as improved training stability. Building on these insights, we scale up gated attention models, demonstrating gating’s broad applicability and impact.",
+      "does": "Names the single closest prior work and states plainly what it already found. The difference is then given in purpose (quantization versus understanding) and in scale."
+    },
+    {
+      "move": "CONCL",
+      "where": "Sec 6",
+      "text": "This work systematically investigates the role of gating mechanisms in the standard softmax attention, revealing their significant impact on performance, training stability, and attention dynamics. Through extensive experimental comparisons over 30 variants of 15B MoE and 1.7B dense models trained on up to 3.5T tokens, we demonstrate that applying a sigmoid gate after scaled dot-product attention yields the most substantial improvements. This simple mechanism enhances non-linearity, introduces input-dependent sparsity, and eliminates inefficiencies like the ‘attention sink’ phenomenon. Additionally, gating facilitates context length extension, allowing models to generalize effectively to longer sequences without retraining. We also release the first attention-sink-free models. We believe these empirical validations will pave the way for engineering the next generation of advanced foundation models.",
+      "does": "Restates scope, scale, the winning variant, and its three mechanisms in the same order as the paper. It closes with the released artifact and a one-line outlook."
+    },
+    {
+      "move": "LIMIT",
+      "where": "Limitations section",
+      "text": "Our work primarily focuses on analyzing the reasons and impacts of attention gating through a series of ablation studies. However, we acknowledge several limitations. The broader implications of non-linearity on the dynamics of attention and the overall training process remain under-explored. Although we observe that eliminating attention sinks improves performance in long-context extension scenarios, we do not provide a rigorous theoretical explanation for how attention sinks influence the model’s ability to generalize to longer sequences.",
+      "does": "States the method of the paper (ablations) and then names exactly which claims lack theory. Each limitation points to one specific finding in the paper."
+    },
+    {
+      "move": "CAP-FIG",
+      "where": "Figure 2 caption",
+      "text": "Figure 2: Left: Proportion of attention allocated to the initial token per layer (test perplexity dataset). The baseline model suffers from a significant attention sink, with an average of 46.7% of attention scores across layers directed towards the first token. Introducing a gate effectively alleviates this, reducing the proportion to 4.8%. Right: Average attention map weights for each head. Layer 21 in the baseline model demonstrates a strong attention sink (83% on the first token), which is substantially reduced by the gate (4%). In the final output layer, the gate amplifies the existing tendency for the model to attend to individual tokens within the sequence.",
+      "does": "For each panel, says what is plotted and then gives the before and after numbers. The caption reads as a self-contained result."
+    },
+    {
+      "move": "CAP-FIG",
+      "where": "Figure 3 caption",
+      "text": "Figure 3: Gating score means and distributions for SDPA elementwise (Left), value Elementwise (Middle), and SDPA elementwise with head-shared gating (Right). Most gating scores are less than 0.5, indicating that the gating scores are sparse. Among them, the SDPA output gating score exhibits the strongest sparsity.",
+      "does": "Lists the panels, states the observation with a threshold, and then ranks the variants. The ranking is the claim the figure supports."
+    },
+    {
+      "move": "CAP-TAB",
+      "where": "Table 2 caption",
+      "text": "Table 2: Performance of different methods with varying learning rates, batch sizes, and model configurations. ‘SDPA’ refers to the sigmoid gating after SDPA in Eq 3, and ‘sandwitch norm’ (Ding et al., 2021) indicates normalizing attention/ffn outputs before adding them to the residual. When using gating, we reduce the FFN’s width so that all methods have the same number of parameters. ‘-’ means the model diverges during training.",
+      "does": "Defines the row labels, states the parameter-matching control, and explains the symbol for a failed run. A reader can interpret every cell, including missing ones, from the caption alone."
+    },
+    {
+      "move": "TRANS",
+      "where": "Sec 4, opening paragraph",
+      "text": "In this section, we conduct a series of experiments to explore why such a simple gating mechanism can yield significant improvements in performance and training stability. Here are the takeaways according to our analysis: (1) Gating operations enhancing non-linearity consistently lead to performance gains (Sec 4.1); (2) The most effective SDPA elementwise G1 gate introduces strong input-dependent sparsity to the SDPA outputs (Sec 4.2), which then helps to eliminate the ‘attention sink’ phenomenon.",
+      "does": "Opens the analysis section with its question and then lists the answers up front with subsection pointers. Readers know the conclusions before reading the evidence."
+    },
+    {
+      "move": "TRANS",
+      "where": "Sec 4.1, closing paragraph",
+      "text": "In summary, the enhanced performance associated with effective gating variants is likely attributable to the introduction of non-linearity between WV and WO . Although applying gating at positions G1 and G2 can can both introduce this non-linearity, these applications yield differing performance gains. This observed difference motivates us to further analyze the impacts of gating at these two positions.",
+      "does": "Closes a subsection with its conclusion, then names the part of the data that conclusion cannot explain. That leftover becomes the reason for the next subsection."
+    }
+  ]
+}

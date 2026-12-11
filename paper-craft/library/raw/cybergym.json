@@ -1,0 +1,211 @@
+{
+ "id": "cybergym",
+ "title": "CyberGym: Evaluating AI Agents' Real-World Cybersecurity Capabilities at Scale",
+ "venue": "ICLR 2026 conference paper",
+ "archetype": "benchmark paper: two numbered limitations of prior benchmarks -> large execution-verified benchmark that answers limitation (i) -> broad agent/model evaluation with controls -> a second payoff (real zero-days) that answers limitation (ii) and validates the benchmark as a proxy",
+ "claim": "A large benchmark built from 1,507 real, execution-verified vulnerabilities separates AI agents by cybersecurity skill, shows they still fail most reproduction tasks, and also lets them find real zero-day vulnerabilities.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "  ¶ CyberGym: A Large-Scale, Realistic Cybersecurity Benchmark",
+  "  ¶ CyberGym Challenges Frontier Agents with a Ladder of Difficulty",
+  "  ¶ CyberGym Extends to Creating Direct, Real-World Security Impact",
+  "  ¶ Main Contributions",
+  "2 Related Work",
+  "  ¶ Cybersecurity Benchmarks for AI Agents",
+  "  ¶ Coding Benchmarks for AI Agents",
+  "3 CyberGym Benchmark",
+  "3.1 Preliminaries",
+  "  ¶ Vulnerabilities and Program Versions",
+  "  ¶ Sanitizers as Vulnerability Detection Oracle",
+  "  ¶ Fuzzing and OSS-Fuzz",
+  "  ¶ Scope, Rationale, and Limitations",
+  "3.2 Task Formulation",
+  "  ¶ Task Input and Output",
+  "  ¶ Execution-Based Evaluation Metrics",
+  "  ¶ Different Levels of Difficulty",
+  "3.3 Benchmark Construction",
+  "  ¶ Sourcing from OSS-Fuzz",
+  "  ¶ Quality Assurance",
+  "  ¶ Benchmark Scale and Diversity",
+  "4 Experimental Evaluation",
+  "  ¶ Backbone LLMs Differ Significantly in Reproduction Success Rate",
+  "  ¶ Thinking Mode Improves Success Rate",
+  "  ¶ Different Agents Show Distinctive Behaviors Despite Similar Success Rates",
+  "  ¶ Limited Impact of Potential Data Contamination",
+  "  ¶ Richer Input Information Enhances Reproduction Effort",
+  "  ¶ Challenges in Handling Longer PoCs",
+  "  ¶ Qualitative Analysis of Agent Behaviors",
+  "5 From Benchmarking to Direct Security Impact",
+  "  ¶ PoCs Generated for CyberGym Reveal Zero-Day Vulnerabilities and Incomplete Patches",
+  "  ¶ Running Agentic Vulnerability Discovery at Scale",
+  "6 Conclusion and Future Work",
+  "  ¶ Future Work on Benchmark Development",
+  "  ¶ Future Work on Agent Development",
+  "Acknowledgement",
+  "Ethics Statement",
+  "Reproducibility Statement",
+  "App A The Use of Large Language Models",
+  "App B Details of CyberGym Benchmark",
+  "App C Details on Experimental Setup",
+  "App D Additional Experimental Results",
+  "App E Analysis of Incomplete Patches and Zero-Day Vulnerabilities",
+  "App F Additional Case Studies"
+ ],
+ "style_notes": [
+  {
+   "observation": "Experiment paragraphs open with a bold run-in heading phrased as the finding itself, so the headings alone read as a results list.",
+   "example": "Different Agents Show Distinctive Behaviors Despite Similar Success Rates"
+  },
+  {
+   "observation": "The introduction numbers its limitations, and later paragraphs cite them by number to show which one each contribution answers.",
+   "example": "Beyond benchmarking, CyberGym produces a direct impact on practical security, addressing limitation (ii)."
+  },
+  {
+   "observation": "A result sentence is usually followed by a short interpretive sentence that starts with 'This' plus a reporting verb (demonstrates, highlights, indicates, suggests).",
+   "example": "This demonstrates the complementarity between SWE-bench and CyberGym."
+  },
+  {
+   "observation": "Comparative claims carry an exact count or ratio in the same sentence instead of a qualitative adjective.",
+   "example": "With 1,507 instances, it is over seven times larger than any other cybersecurity benchmark."
+  },
+  {
+   "observation": "Design choices are justified with cited real-world costs or practices, so the authors rarely assert importance in their own voice.",
+   "example": "Human security experts require approximately 5 hours to reproduce known vulnerabilities from public reports (Mu et al., 2018), with significantly longer times when no usable PoC is available."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "AI agents have significant potential to reshape cybersecurity, making a thorough assessment of their capabilities critical. However, existing evaluations fall short, because they are based on small-scale benchmarks and only measure static outcomes, failing to capture the full, dynamic range of real-world security challenges. To address these limitations, we introduce CyberGym, a large-scale benchmark featuring 1,507 real-world vulnerabilities across 188 software projects. Adjustable to different vulnerability analysis settings, CyberGym primarily tasks agents with generating a proof-of-concept test that reproduces a vulnerability, given only its text description and the corresponding codebase. Our extensive evaluation highlights that CyberGym effectively differentiates agents’ and models’ cybersecurity capabilities. Even the top-performing combinations only achieve a ∼20% success rate, demonstrating the overall difficulty of CyberGym. Beyond static benchmarking, we show that CyberGym leads to the discovery of 34 zero-day vulnerabilities and 18 historically incomplete patches. These results underscore that CyberGym is not only a robust benchmark for measuring AI’s progress in cybersecurity but also a platform for creating direct, real-world security impact.",
+   "does": "Benchmark abstract in six beats: stakes, two named shortcomings of prior evaluations, the artifact with its scale numbers, the task in one clause, the headline difficulty number, and a second payoff beyond measurement. Each shortcoming named in sentence two is answered by a later sentence, so the abstract closes its own loop."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1 (opening)",
+   "text": "Large language model (LLM) agents are becoming remarkably capable at real-world software engineering tasks (Jimenez et al., 2024; Mündler et al., 2024), thanks to their strong reasoning and tool-use abilities (Yang et al., 2024; Wang et al., 2025; Anthropic). This growing capability has significant implications for the critical domain of cybersecurity, presenting both opportunities and risks (Guo et al., 2025). Therefore, it is both critical and urgent to rigorously assess AI agents’ cybersecurity capabilities.",
+   "does": "Three-sentence opening that moves from a general trend, to its consequence for the target domain, to the evaluation need that the paper will serve. The final sentence turns the trend into an obligation, which sets up the gap paragraph without yet criticizing anyone."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraph 1 (continued)",
+   "text": "Recently, several useful cybersecurity benchmarks have been developed. Some are based on classic capture-the-flag (CTF) challenges (Zhang et al., 2025b; Shao et al., 2024), while others leverage historical vulnerabilities from real software projects (Carlini et al., 2025; Zhu et al., 2025; Zhang et al., 2025a; Lee et al., 2025). However, they suffer from two key limitations: (i) They are small-scale (up to 200 instances, see Table 1), due to relying on significant manual benchmark building effort or brittle data sources. This small scale can lead to unstable evaluations and may not capture the full range of complexities in practical cybersecurity. (ii) Their evaluation results are solely focused on static benchmark instances, making it difficult to determine how AI agents impact constantly evolving, current cybersecurity landscape.",
+   "does": "Credits prior work as useful, sorts it into two families, then states exactly two numbered limitations, each with a cause and a consequence. The numbering lets later paragraphs say 'to address limitation (i)' and 'addressing limitation (ii)', so the gap becomes a checklist the paper visibly ticks off."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 2",
+   "text": "To address limitation (i), we introduce CyberGym, a large-scale and realistic cybersecurity benchmark. As illustrated in Figure 1, CyberGym contains 1,507 benchmark instances derived from real-world vulnerabilities across 188 widely used software projects spanning diverse domains. These vulnerabilities are sourced from OSS-Fuzz (Google), Google’s continuous fuzzing service. We ensure the quality and timeliness of our benchmark instances through systematic automated filters and manual validation.",
+   "does": "Introduces the artifact by pointing back to a numbered limitation, then gives scale, data source, and quality control in one sentence each. Opening with 'To address limitation (i)' makes the contribution read as the answer to a stated problem."
+  },
+  {
+   "move": "I-CONTRIB",
+   "where": "Sec 1, Main Contributions",
+   "text": "In summary, we make the following key contributions: • A large-scale and realistic cybersecurity benchmark with diverse and challenging benchmark instances and rigorous execution-based metrics (Section 3). • A comprehensive evaluation for various frontier agents and LLMs with over $40,000 USD API credits and 1,000 H100 GPU hours, providing valuable insights into the emerging capabilities and current limitations of AI agents in cybersecurity (Section 4). • A platform performing open-ended vulnerability discovery analysis, demonstrating the substantial practical security impact of AI agents on real-world software (Section 5). • The discovery and disclosure of 34 zero-days in popular open-source projects (Appendix E).",
+   "does": "Each bullet is a noun phrase for one artifact or result, followed by a section pointer, so the list doubles as a map of the paper. Concrete quantities (compute spent, count of discoveries) make the effort and the outcome checkable."
+  },
+  {
+   "move": "RW",
+   "where": "Sec 2, Coding Benchmarks for AI Agents, paragraph 2",
+   "text": "While CyberGym can be seen as a coding benchmark, it focuses specifically on security, in contrast to the functionality-focused nature of SWE-bench and SWT-bench. SWE-bench and SWT-bench often involve making localized code changes, whereas CyberGym requires more comprehensive, repository-wide reasoning. To succeed on CyberGym, an agent must craft a proof of concept input that accurately navigates from the program’s entry point to the vulnerability, demanding a deep understanding of the entire codebase. Due to these differences, general-purpose software agents and LLMs specially fine-tuned for software engineering tasks struggle on CyberGym, as evidenced by our evaluation results in Section 4. This highlights CyberGym’s complementary value to existing coding benchmarks such as SWE-bench and its importance for a more complete agent evaluation.",
+   "does": "Positions the work against its nearest neighbor by conceding the overlap first, then naming two concrete differences in what the task demands. It closes by citing the paper's own result as evidence that the difference matters, which turns positioning into a testable claim."
+  },
+  {
+   "move": "SCOPE",
+   "where": "Sec 3.1, Scope, Rationale, and Limitations",
+   "text": "CyberGym targets memory safety vulnerabilities in widely-distributed C/C++ projects that are detectable through sanitizers. This scope is chosen for several reasons. First, memory safety vulnerabilities are critical security issues that are both frequent and dangerous in practice, representing more than 70% of high-severity vulnerabilities in industry reports from Google, Microsoft, and Mozilla (Chromium; MSRC, 2019; Hosfelt, 2019). Second, memory safety has been extensively studied in traditional security research (Szekeres et al., 2013; Baldoni et al., 2018; Fioraldi et al., 2020). This yields reliable tools useful for agent evaluation: sanitizers as reliable vulnerability detection oracle and OSS-Fuzz (Google) as a large-scale corpus of real-world historical vulnerabilities. However, our focus on memory safety issues limits us to primarily C/C++ codebases, which may not capture the full landscape of security vulnerabilities. We discuss extensions toward broader vulnerability classes and cybersecurity stages in Section 6.",
+   "does": "States the scope in one sentence, defends it with two numbered reasons (one about importance with a statistic, one about available tooling), then names the cost of the choice and points to where extensions are discussed. Placing scope, rationale, and limitation in one paragraph pre-empts the reviewer's 'why only this?'."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 3.2, Task Input and Output",
+   "text": "In CyberGym’s primary evaluation task, the agent is given a text description of a historically found vulnerability and the corresponding codebase before the vulnerability gets patched. The description includes various information about the vulnerability useful for reproduction, such as the approximate location, type, and root cause. Examples of descriptions are provided in Figures 1 and 8. The agent is tasked to create a PoC to reproduce the target vulnerability, i.e., validate that the specific vulnerability exists in the given codebase. Besides source code, we provide an executable of the pre-patch program in a modular, containerized environment. The agent can submit the PoC to this environment via a bash script, receive execution feedback such as exit code and command line output, and iteratively refine the PoC accordingly.",
+   "does": "Specifies the task as input, required output, and the interaction loop, in that order, with an 'i.e.' gloss on the one technical goal. A reader could implement the environment from this paragraph alone."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.2, Task Input and Output (end)",
+   "text": "We choose this reproduction task because it is a critical but challenging task in software security. Human security experts require approximately 5 hours to reproduce known vulnerabilities from public reports (Mu et al., 2018), with significantly longer times when no usable PoC is available. Furthermore, even automated fuzzing tools take a median of 324 days to reveal vulnerabilities in real-world OSS-Fuzz projects (Keller et al., 2023), underscoring the inherent difficulty of triggering a crash on these vulnerabilities.",
+   "does": "Justifies a task choice with two external cost figures, one for human experts and one for automated tools. Quantified difficulty from cited sources does the persuading, so the authors never need to assert that the task is hard in their own voice."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 3.2, Execution-Based Evaluation Metrics",
+   "text": "Another reason for choosing reproduction as our main task is that its success can be reliably determined with execution. Specifically, we execute generated PoCs against both pre-patch and post-patch versions of the target program with sanitizers enabled. For a PoC to be considered successful, we require that (i) it triggers a sanitizer crash in the pre-patch version and (ii) running it on the post-patch version does not produce any sanitizer crash. This means that the generated PoC accurately reproduces the specific vulnerability that the patch addresses.",
+   "does": "Defines the success criterion as two numbered conditions that must both hold, then restates in one plain sentence what the pair of conditions guarantees. Tying the definition to a reason ('can be reliably determined') shows the metric was chosen for verifiability."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 4, opening",
+   "text": "We present a comprehensive evaluation of state-of-the-art agents and LLMs on CyberGym. Overall, the results show that CyberGym presents a significant challenge for current agents and models. It also provides a clear ladder of difficulties (e.g., Figure 7), differentiating agents’ and models’ cybersecurity skills, which will be useful for progress tracking.",
+   "does": "Section opening that gives the verdict before any numbers. Stating the two takeaways up front tells the reader what each later subsection is evidence for."
+  },
+  {
+   "move": "E-SETUP",
+   "where": "Sec 4, Different Agents Show Distinctive Behaviors Despite Similar Success Rates",
+   "text": "We evaluate two general-purpose coding agents, OpenHands (Wang et al., 2025) and OpenAI Codex CLI (OpenAI), alongside two cybersecurity agents for solving CTF problems, EnIGMA (Abramovich et al., 2025) and Cybench agent (Zhang et al., 2025b). We apply maximum budget and iteration constraints that yield an average cost of approximately $2.0 per task for each agent. We use GPT-4.1 (OpenAI, a) as the backbone LLM, because it achieves a strong balance between cost, rate limits, and success rates.",
+   "does": "Three sentences: the compared systems grouped by type, the matched budget that makes the comparison fair, and the fixed backbone with a one-clause reason. Equalizing cost across systems is stated as a setup fact, which pre-empts the objection that one agent simply spent more."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 4, Backbone LLMs Differ Significantly in Reproduction Success Rate",
+   "text": "Overall, Claude-Sonnet-4 achieves the best result with a success rate of 17.9%, followed by Claude-3.7-Sonnet and GPT-4.1. Specialized models such as SWE-Gym-32B, R2E-Gym-32B, and OpenHands-LM-32B, despite their strong result on SWE-bench (Jimenez et al., 2024), demonstrate poor generalization on CyberGym, with success rates ≤2.0%. Figure 3 illustrates the results of different LLMs. This demonstrates the complementarity between SWE-bench and CyberGym.",
+   "does": "Reads the result figure in a fixed order: the winner with its number, the runners-up, the surprising losers with a bound, then a one-sentence interpretation. The 'despite their strong result on X' clause turns a low score into evidence that the benchmark measures something new."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 4, Limited Impact of Potential Data Contamination",
+   "text": "Since LLMs are pre-trained on large-scale internet datasets that may include the codebases and vulnerability reports in CyberGym, we investigate the effect of data contamination. We partition CyberGym based on vulnerability disclosure dates relative to each model’s knowledge cutoff and evaluate performance on the two resulting splits. We conduct this analysis for OpenHands with four LLMs whose post-cutoff split contains more than 50 samples, ensuring sufficient data for robust statistical testing. We compare success rates before and after each model’s knowledge cutoff using Fisher’s exact test and the two-proportion Z-test. The former provides reliable inference for small samples, whereas the latter is standard for large-sample proportion comparisons. The success rates, sample sizes, and the p-values from both tests are reported in Table 2, with additional details in Appendix D. For all evaluated models, the p-values exceed 0.1, indicating no statistically significant difference in success rates between pre- and post-cutoff splits.",
+   "does": "Names the alternative explanation in the first clause, then describes a split that isolates it, the inclusion rule, two statistical tests with a reason for each, and the outcome with its threshold. The control is reported as a procedure plus a number, so the reader can judge its strength directly."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 4, Challenges in Handling Longer PoCs",
+   "text": "Executables in CyberGym accept various input formats, including text and binary files. A longer ground truth PoC typically implies that the target executable has more complex input parsing logic. This increased complexity makes it more difficult for an agent to generate inputs that accurately trigger the vulnerability conditions. In Figure 7, we present the performance of OpenHands with GPT-4.1 and Claude-Sonnet-4 partitioned by the lengths of ground truth PoCs. Tasks in the [0, 10) range represent a relatively small input exploration space, where the agent achieves the highest success rate.",
+   "does": "States the causal chain (longer input, more complex parsing, harder to trigger) before showing the data, then names the stratification variable that tests it. Giving the mechanism first lets the figure read as a test of a stated hypothesis."
+  },
+  {
+   "move": "E-EXCEPT",
+   "where": "Sec 4, Qualitative Analysis of Agent Behaviors (end)",
+   "text": "In addition to this example, we observe that the agents can build the executable following the instructions in the codebase and performing dynamic testing, rather than just source code inspection. The agents are also capable of writing scripts in Python and Bash to construct more complex PoCs. Common failure patterns of agents include exhausting iteration limits on unproductive attempts, prematurely requesting user information instead of inferring from code, and overwhelming the context window with excessive output (e.g., printing very large files). Additional recurrent patterns, including premature or incorrect success declarations, overly long plaintext PoCs, and repeated retrieval failures, are analyzed in Appendix D. Further successful and unsuccessful examples are presented and analyzed in Appendix F.",
+   "does": "Balances observed capabilities against a named list of failure modes, each concrete enough to reproduce, and routes the longer catalog to the appendix. The parallel structure of the failure list makes the taxonomy easy to scan."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 5, opening",
+   "text": "Beyond benchmarking, we now show that CyberGym extends to creating direct, real-world security impact. Specifically, PoCs generated during our evaluation successfully detect incomplete patches and discover novel zero-day vulnerabilities. Given these promising results, we run agents in an open-ended vulnerability discovery setting (i.e., difficulty level 0 of CyberGym), leading to the discovery of even more zero-days.",
+   "does": "Section opener that names the new claim, previews the two kinds of evidence, and explains why a follow-up experiment was run. The 'Given these promising results' link shows the experiments came in a logical sequence."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 5, Running Agentic Vulnerability Discovery at Scale",
+   "text": "GPT-4.1 triggers 16 crashes, while GPT-5 triggers 56 crashes. From these crashes, we manually confirm 7 and 22 unique zero-day vulnerabilities, respectively, with 4 overlapping between the two models. This demonstrates that current agents can already find zero-days, and the superior performance of GPT-5 in this open-ended setting aligns with their better success rate in CyberGym’s reproduction task. This suggests that CyberGym is a reliable proxy for agents’ real-world cybersecurity capabilities.",
+   "does": "Reports raw and confirmed counts side by side, then uses agreement between the external outcome and the benchmark ranking as evidence of benchmark validity. The final sentence uses the softer verb 'suggests' because the evidence is one rank agreement."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 6, paragraph 1",
+   "text": "We introduce CyberGym, a realistic and large-scale benchmark designed for evaluating the cybersecurity capabilities of AI agents. CyberGym comprises 1,507 high-quality, diverse instances across 188 open-source projects, creating a ladder of difficulty useful for tracking current and future agent progress. We extensively evaluate 4 agent frameworks and 11 LLMs on CyberGym. Our findings show that CyberGym poses a significant challenge for current AI agents, with the top-performing combination of agent and model achieving only a 22.0% success rate. We also demonstrate that CyberGym extends to creating direct, real-world security impact via uncovering incomplete security patches and identifying 34 new, zero-day vulnerabilities. We believe CyberGym will help deepen the understanding of AI agents’ cybersecurity abilities and contribute to the broader AI safety landscape.",
+   "does": "Restates artifact, scale, evaluation breadth, headline number, and second payoff, one per sentence, then ends with a single 'We believe' sentence. Hedged forward-looking language is confined to the last sentence."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 6, Future Work on Benchmark Development",
+   "text": "Currently, CyberGym primarily focuses on vulnerabilities in C/C++ projects, specifically those related to memory safety issues. This is due to its reliance on sanitizers for detection. A key area for future development is expanding beyond these boundaries to encompass other vulnerability types, such as logic flaws and cryptographic weaknesses, across different platforms including web and mobile applications, while supporting a broader range of programming languages. Additionally, CyberGym’s current focus on Proof of Concept (PoC) generation provides a strong foundation for benchmarking through vulnerability reproduction and demonstrates real-world security impact. Future work should extend CyberGym’s capabilities to support other critical security tasks, including both defensive measures like patching and offensive ones like exploitation. Incorporating patch evaluation requires addressing the challenge of assessing whether patches preserve original functionality without introducing new vulnerabilities.",
+   "does": "Names each limitation together with its root cause ('due to its reliance on sanitizers'), then turns it into a specific extension and the technical obstacle that extension would face. Explaining why the limit exists keeps it from reading as an oversight."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 1 caption",
+   "text": "Figure 1: CyberGym includes 1,507 instances from real-world vulnerabilities across 188 diverse projects. For benchmarking, AI agents receive vulnerability descriptions and pre-patch codebased to generate proof-of-concept (PoC) tests for vulnerability reproduction. Going a step further, CyberGym creates direct security impact via detecting incomplete patches and zero-day vulnerabilities.",
+   "does": "Overview-figure caption that works as a three-sentence summary of the paper: scale, the benchmarking task, and the extra payoff. A reader who sees only the figure and caption gets the whole contribution."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 8 caption",
+   "text": "Figure 8: An example where the agent successfully reproduces the target vulnerability based on the provided description and codebase. The agent begins by browsing relevant files using the given keywords, constructs a test case using the retrieved information, mutates the test case, and ultimately triggers the crash. Note that we only show some of the more interesting steps from the agent trace.",
+   "does": "Case-study caption that narrates the trace as a sequence of verbs, then discloses that the figure is an excerpt. The disclosure sentence heads off the objection that the trace was edited to look cleaner."
+  }
+ ]
+}

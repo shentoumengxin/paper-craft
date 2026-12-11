@@ -1,0 +1,202 @@
+{
+ "id": "alphaedit",
+ "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+ "venue": "ICLR 2025 Outstanding Paper",
+ "archetype": "method paper with a closed-form fix: a named trade-off in the standard objective -> causal chain to failure (overfitting, representation shift, collapse) -> drop one term and project the update into a null space -> one-line change to the closed-form solution -> RQ-organized experiments that test the claimed mechanism and add the component to other methods",
+ "claim": "Projecting the weight update onto the null space of the preserved knowledge's keys leaves outputs on preserved knowledge unchanged, so an editor can optimize only for the new facts, and this one-line change improves most locate-then-edit methods.",
+ "skeleton": [
+  "Abstract",
+  "1 Introduction",
+  "2 Preliminary",
+  "2.1 Autoregressive Language Model",
+  "2.2 Model Editing in LLMs",
+  "3 Method",
+  "3.1 Null Space",
+  "3.2 Null Space Projecting",
+  "3.3 Null-Space Constrained Model Editing",
+  "4 Experiment",
+  "4.1 Experimental Setup",
+  "  ¶ Base LLMs & Baseline Methods.",
+  "  ¶ Datasets & Evaluation Metrics.",
+  "4.2 Performance on Knowledge Update and Preservation (RQ1)",
+  "  ¶ Obs 1: AlphaEdit achieves superior performance across nearly all metrics and base models.",
+  "  ¶ Obs 2: AlphaEdit enhances text generation fluency and coherence.",
+  "4.3 General Capability Tests (RQ2)",
+  "  ¶ Obs 3: AlphaEdit sustains the general capability of post-edited LLMs even after extensive editing.",
+  "  ¶ Obs 4: LLMs edited with baseline methods experience significant degradation of general capability after editing 2,000 samples.",
+  "4.4 Hidden Representations Analysis (RQ3)",
+  "  ¶ Obs 5: AlphaEdit maintains consistency in hidden representations after editing.",
+  "  ¶ Obs 6: There is a significant shift in the distribution of hidden representations within baseline-edited LLMs.",
+  "4.5 Performance Improvements of Baseline Methods (RQ4)",
+  "  ¶ Obs 7: AlphaEdit seamlessly integrates with other model editing methods, significantly boosting their overall performance.",
+  "5 Related Work",
+  "  ¶ Parameter-modifying Model Editing.",
+  "  ¶ Parameter-preserving Model Editing.",
+  "  ¶ Evaluating Knowledge Editing.",
+  "6 Limitations & Future Discussion",
+  "7 Conclusion",
+  "Ethics Statement",
+  "Reproducibility",
+  "Acknowledgement",
+  "App A Experimental Setup",
+  "App B Implementation Details of Current Model Editing & Related Proofs",
+  "App C More Experimental Results",
+  "App D Visualizing the Counterfact and ZsRE Datasets Through Examples"
+ ],
+ "style_notes": [
+  {
+   "observation": "Results are stated as bold numbered observations ('Obs N:') that are full-sentence claims, each followed by a sentence opening with 'Specifically,' that supplies the numbers.",
+   "example": "Obs 2: AlphaEdit enhances text generation fluency and coherence."
+  },
+  {
+   "observation": "Subsections open by recalling what the previous one established and then saying what this one adds.",
+   "example": "Section 3.2 has provided how to apply projection to ensure that preserved knowledge is not disrupted."
+  },
+  {
+   "observation": "Sentences in the method are chained with causal connectives ('Hence,', 'Thus,', 'In sight of this,', 'Therefore,'), so each step reads as forced by the last.",
+   "example": "Hence, directly projecting the given perturbation $\\Delta$ into the null space of $K_0$ presents significant computational challenges."
+  },
+  {
+   "observation": "The paper repeats one concrete selling phrase about the cost of the change ('a single line of code') in the abstract, introduction, method, experiments, and conclusion.",
+   "example": "We emphasize that by adding just a single line of code for this modification, the performance of most editing methods could be significantly enhanced, as shown in Figure 2."
+  },
+  {
+   "observation": "Terms are glossed inline with parenthetical '(i.e., ...)' or '(e.g., ...)' instead of separate definition sentences.",
+   "example": "In some cases (e.g., RECT-edited LLaMA3), the trend of the distribution before and after editing is even completely reversed."
+  }
+ ],
+ "passages": [
+  {
+   "move": "ABS",
+   "where": "Abstract",
+   "text": "Large language models (LLMs) often exhibit hallucinations, producing incorrect or outdated knowledge. Hence, model editing methods have emerged to enable targeted knowledge updates. To achieve this, a prevailing paradigm is the locating-then-editing approach, which first locates influential parameters and then edits them by introducing a perturbation. While effective, current studies have demonstrated that this perturbation inevitably disrupts the originally preserved knowledge within LLMs, especially in sequential editing scenarios. To address this, we introduce AlphaEdit, a novel solution that projects perturbation into the null space of the preserved knowledge before applying it to the parameters. We theoretically prove that this projection ensures the output of post-edited LLMs remains unchanged when querying about the preserved knowledge, thereby mitigating the issue of disruption. Extensive experiments on various LLMs, including LLaMA3, GPT2-XL, and GPT-J, show that AlphaEdit boosts the performance of most locating-then-editing methods by an average of 36.7% with a single line of additional code for projection solely. Our code is available at: https://github.com/jianghoucheng/AlphaEdit.",
+   "does": "Method abstract as a causal chain: problem, existing remedy, its side effect, the fix in one sentence, the guarantee the fix provides, and the result. The cost of the fix ('a single line of additional code') is placed next to the gain, so the reader sees a large effect for a small change."
+  },
+  {
+   "move": "I-OPEN",
+   "where": "Sec 1, paragraph 1",
+   "text": "Large language models (LLMs) have demonstrated strong capability to store extensive knowledge during pre-training and recall it during inference (Brown et al., 2020; Petroni et al., 2019; Roberts et al., 2020; Liu et al., 2024a). Despite this, they frequently exhibit hallucinations, producing incorrect or outdated information (Cao et al., 2021; Mitchell et al., 2022a). While fine-tuning with updated knowledge offers a straightforward solution, it is often prohibitively time-consuming, especially for resource-limited scenarios. In sight of this, model editing methods have emerged, enabling updating the target knowledge while preserving other knowledge (Meng et al., 2022; Yao et al., 2023). Broadly, model editing approaches fall into two categories: (1) parameter-modifying methods, which directly adjust a small subset of parameters (Meng et al., 2023; Jiang et al., 2025; Li et al., 2024b), and (2) parameter-preserving methods that integrate additional modules without altering the original parameters (Huang et al., 2023; Yu et al., 2024; Hartvigsen et al., 2023; Zheng et al., 2023).",
+   "does": "Funnel opening in five steps: capability, flaw, obvious fix and its cost, the field that arose in response, and a two-way taxonomy of that field. Each sentence starts with a connective ('Despite this', 'While', 'In sight of this', 'Broadly') that ties it to the previous one."
+  },
+  {
+   "move": "DEF",
+   "where": "Sec 1, paragraph 2",
+   "text": "In this paper, we explore the parameter-modifying methods for model editing which require no additional memory. Concretely, current parameter-modifying methods typically follow the locate-then-edit paradigm (Meng et al., 2022). The basic idea is to first locate influential parameters W through causal tracing, and then edit them by introducing a perturbation $\\Delta$. The common objective for solving $\\Delta$ is to minimize the output error on the to-be-updated knowledge, denoted as $e_1$. Additionally, the output error on the to-be-preserved knowledge, $e_0$, also needs to be considered in the objective function to ensure the model behavior unchanged on the preserved knowledge.",
+   "does": "Picks one branch of the taxonomy, then names the two quantities the whole argument will turn on with short symbols, in words, inside the introduction. The later gap and insight paragraphs can then be stated compactly in terms of those two names."
+  },
+  {
+   "move": "I-GAP",
+   "where": "Sec 1, paragraphs 3-4 (figure text interleaved by pdftotext dropped)",
+   "text": "Despite their success, the current paradigm faces a critical limitation: it struggles to maintain a balance between knowledge-update error $e_1$ and knowledge-preservation error $e_0$. Specifically, to prioritize the success of update, prior studies focus more on minimizing $e_1$ by assigning a larger weight, while taking insufficient control over $e_0$. This could make the LLM after editing (i.e., the post-edited LLM) overfit to the updated knowledge. This overfitting would introduce a distribution shift of the hidden representations within LLMs. Figure 1 (b) showcases this shift, where the hidden representations in the post-edited LLaMA-3 (8B) (Meta, 2024) diverge from the original distribution (i.e., the pre-edited LLM). Worse still, in sequential editing scenarios (Gupta & Anumanchipalli, 2024) where the LLM undergoes multiple sequential edits, the accumulation of overfitting destroys the model’s ability to preserve knowledge and generate coherent sentences, eventually leading to model forgetting and model collapse, as depicted in Figure 1 (c).",
+   "does": "States the limitation as a trade-off between the two named errors, then traces a causal chain from it (weighting, overfitting, representation shift, collapse), with a figure panel cited as evidence at each visible step. 'Worse still' escalates from a single edit to the sequential setting the paper targets."
+  },
+  {
+   "move": "I-INSIGHT",
+   "where": "Sec 1, paragraph 5",
+   "text": "To address these flaws, we instead remove $e_0$ from the current objective, allowing the model to focus solely on minimizing $e_1$ without trade-offs. To avoid overfitting to the to-be-updated knowledge, we project the solution of this new objective into the null space (Wang et al., 2021) of the preserved knowledge before applying it to the model parameters, as shown in Figure 1 (d). By leveraging the mathematical properties of matrix projection and null space, our new objective ensures that the distribution of hidden representations within LLMs remains invariant after editing, as shown in Figure 1 (e). This invariance enables the post-edited LLM to reduce $e_1$ while keeping $e_0$ close to zero, thereby alleviating the issues of model forgetting and model collapse. We theoretically prove such invariance property in Section 3. In a nutshell, we term the method as AlphaEdit, a simple yet effective editing approach with a null-space constraint for LLMs.",
+   "does": "The fix mirrors the gap item by item: the trade-off is removed by dropping one term, and the overfitting risk this creates is handled by a projection. Each step names the problem it solves ('To address', 'To avoid'), and the method name arrives only at the end, after the idea is clear."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 2.1, paragraph 2",
+   "text": "It is worth noting that $W^l_{out}$ within FFN layers is often interpreted as a linear associative memory, functioning as key-value storage for information retrieval (Geva et al., 2021). Specifically, if the knowledge stored in LLMs is formalized as (s, r, o) — representing subject s, relation r, and object o (e.g., s = “The latest Olympic Game”, r = “was held in”, o = “Paris”) — $W^l_{out}$ associates a set of input keys k encoding (s, r) with corresponding values v encoding (o). That is, $$\\underbrace{m^l}_{v} = W^l_{out}\\,\\underbrace{\\sigma(W^l_{in}\\,\\gamma(h^{l-1} + a^l))}_{k}. \\qquad (2)$$ This interpretation has inspired most model editing methods to modify the FFN layers for knowledge updates (Hase et al., 2023; Li et al., 2024a; Hu et al., 2024). For simplicity, we use W to refer to $W^l_{out}$ in the following sections.",
+   "does": "Introduces an interpretation in words, grounds it with a concrete example triple, then re-labels the existing equation with underbraces so the reader sees which part is the key and which the value. The closing sentence fixes the shorthand used for the rest of the paper."
+  },
+  {
+   "move": "SETUP",
+   "where": "Sec 2.2 Model Editing in LLMs, paragraph 1",
+   "text": "Model editing aims to update the knowledge stored in LLMs through a single edit or multiple sequential edits. Each edit modifies the model parameters W by adding a perturbation $\\Delta$ in locate-then-edit paradigm. Specifically, suppose each edit needs to update u pieces of knowledge in the form of (s, r, o). The perturbed W is expected to associate u new k-v pairs, where k and v encode (s, r) and (o) of the new knowledge, respectively. Let $W \\in \\mathbb{R}^{d_1 \\times d_0}$, where $d_0$ and $d_1$ represent the dimensions of the FFN’s intermediate and output layers. Then, we can stack these keys and values into matrices following: $$K_1 = [k_1 | k_2 | \\ldots | k_u] \\in \\mathbb{R}^{d_0 \\times u}, \\qquad V_1 = [v_1 | v_2 | \\ldots | v_u] \\in \\mathbb{R}^{d_1 \\times u}, \\qquad (3)$$ where the subscripts of k and v represent the index of the to-be-updated knowledge. Based on these, the objective can be expressed as: $$\\tilde{\\Delta} = \\mathop{\\arg\\min}_{\\tilde{\\Delta}} \\left\\| (W + \\tilde{\\Delta}) K_1 - V_1 \\right\\|^2, \\qquad (4)$$ where $\\|\\cdot\\|^2$ denotes the sum of the squared elements in the matrix.",
+   "does": "Builds the formal problem from the informal goal in order: what an edit is, how many facts it carries, the shapes of the objects, the stacked matrices, then the least-squares objective. Every symbol is defined in the sentence that first uses it."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 3, opening",
+   "text": "In this section, we first introduce the concept of the null space and its relationship to model editing (Section 3.1). Based on this, we present the method for projecting the perturbation $\\Delta$ into the null space of the matrix $K_0$, which encodes the persevered knowledge (Section 3.2). Following that, we present AlphaEdit that incorporates the aforementioned projection method in Section 3.3.",
+   "does": "Section roadmap in three sentences, one per subsection, each with its section number, ordered as concept, mechanism, full method."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 3.1 Null Space",
+   "text": "Null space is at the core of our work. Here we first introduce the definition of the left null space (hereafter referred to simply as null space). Specifically, given two matrices A and B, B is in the null space of A if and only if BA = 0. See Adam-NSCL (Wang et al., 2021) for more details. In the context of model editing, if the perturbation $\\Delta$ is projected into the null space of $K_0$ (i.e., $\\Delta' K_0 = 0$, where $\\Delta'$ denotes the projected perturbation), adding it to the parameters W results in: $$(W + \\Delta') K_0 = W K_0 = V_0. \\qquad (7)$$ This implies that the projected $\\Delta$ will not disrupt the key-value associations of the preserved knowledge (i.e., $\\{K_0, V_0\\}$), ensuring the stability of the preserved knowledge. Therefore, in this work, before adding perturbation $\\Delta$ to the model parameters W, we project it into the null space of $K_0$ to protect the preserved knowledge. This protection allows us to remove the second term — the term focusing on preserving knowledge — from the objective in Eqn. 5.",
+   "does": "Defines the tool in one 'if and only if' sentence, applies it in a one-line equation, reads the equation back in plain words ('This implies'), and then states the design consequence. The whole method follows from this short chain."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.2 Null Space Projecting, paragraphs 1-2",
+   "text": "In Section 3.1, we briefly explained why $\\Delta$ should be projected into the null space of $K_0$. In this part, we focus on how to implement this projection. As introduced at the end of Section 2.2, the matrix $K_0 \\in \\mathbb{R}^{d_0 \\times 100,000}$ has a high dimensionality with 100,000 columns. Hence, directly projecting the given perturbation $\\Delta$ into the null space of $K_0$ presents significant computational challenges. In sight of this, we adopt the null space of the non-central covariance matrix $K_0 K_0^T \\in \\mathbb{R}^{d_0 \\times d_0}$ as a substitute to reduce computational complexity, as $d_0$ is typically much smaller than 100,000. This matrix’s null space is equal to that of $K_0$ (please see Appendix B.2 for detailed proof).",
+   "does": "Separates 'why' from 'how' in two opening sentences, names a concrete size obstacle, and introduces a substitute object justified by an equivalence whose proof is in the appendix. The design step reads as forced by the obstacle."
+  },
+  {
+   "move": "TRANS",
+   "where": "Sec 3.3, opening",
+   "text": "Section 3.2 has provided how to apply projection to ensure that preserved knowledge is not disrupted. Here, we introduce how to leverage this projection to optimize the current model editing objective.",
+   "does": "Two-sentence bridge: what the last subsection established and what this one will do with it."
+  },
+  {
+   "move": "M-MOTIV",
+   "where": "Sec 3.3, paragraph 1",
+   "text": "Starting with the single-edit objective in Eqn. 5, the optimization follows three steps: (1) Replace $\\Delta$ with the projected perturbation $\\Delta P$, ensuring that the perturbation would not disrupt the preserved knowledge; (2) Remove the first term involving $K_0$, as Step (1) has already protected the preserved knowledge from being disrupted; (3) Add a regularization term $\\|\\Delta P\\|^2$ to guarantee stable convergence. With these optimizations, Eqn. 5 becomes: $$\\Delta = \\mathop{\\arg\\min}_{\\tilde{\\Delta}} \\left\\| (W + \\tilde{\\Delta} P) K_1 - V_1 \\right\\|^2 + \\left\\| \\tilde{\\Delta} P \\right\\|^2, \\qquad (11)$$ where $K_1$ and $V_1$ denote the key and value matrices of to-be-updated knowledge defined in Eqn. 3.",
+   "does": "Derives the new objective from the old one as three numbered edits, each with its reason attached in the same clause. The reader can check every change against its justification before seeing the result."
+  },
+  {
+   "move": "M-EQ",
+   "where": "Sec 3.3, paragraphs 3-4",
+   "text": "Solving Eqn. 13 yields the final perturbation $\\Delta_{\\mathrm{AlphaEdit}} = \\Delta P$ which will be added to the model parameters W: $$\\Delta_{\\mathrm{AlphaEdit}} = R K_1^T P \\left( K_p K_p^T P + K_1 K_1^T P + I \\right)^{-1}. \\qquad (14)$$ The detailed derivation process and the invertibility of the term within the brackets are provided in Appendices B.4 and B.5 respectively. This solution $\\Delta_{\\mathrm{AlphaEdit}}$ could not only store the to-be-updated knowledge in the current edit, but also ensure that both the preserved knowledge and the previously updated knowledge remain unaffected. Furthermore, for better comparison, we also present the commonly used solution in existing methods like MEMIT (Meng et al., 2023) as follows: $$\\Delta_{\\mathrm{MEMIT}} = R K_1^T \\left( K_p K_p^T + K_1 K_1^T + K_0 K_0^T \\right)^{-1}. \\qquad (15)$$ By comparing Eqn. 14 and 15, it is evident that our approach requires only a minor modification to the standard solution by incorporating the projection matrix P. This makes our method easily integrable into existing model editing algorithms.",
+   "does": "Places the new closed form directly above the baseline's closed form so the difference is visible by inspection, then names the difference and its practical consequence. Proof obligations (derivation, invertibility) are routed to the appendix in one sentence."
+  },
+  {
+   "move": "M-REMARK",
+   "where": "Sec 3.3, last paragraph",
+   "text": "Furthermore, since the projection matrix P is entirely independent of the to-be-updated knowledge, it only needs to be computed once and can then be directly applied to any downstream editing tasks. Consequently, AlphaEdit introduces negligible additional time consumption compared to baselines, making it both efficient and effective.",
+   "does": "Answers the cost objection before it is raised by pointing to a structural property (the extra matrix does not depend on the edit), from which the low overhead follows."
+  },
+  {
+   "move": "E-SETUP",
+   "where": "Sec 4, opening",
+   "text": "In this section, we conduct experiments to address the following research questions: • RQ1: How does AlphaEdit perform on sequential editing tasks compared to baseline methods? Can it mitigate the issues of model forgetting and model collapse exhibited in Figure 1? • RQ2: How does AlphaEdit-edited LLM perform on general ability evaluations? Does the post-edited LLM successfully retain its inherent capabilities? • RQ3: Can AlphaEdit effectively prevent the model from overfitting to updated knowledge? Specifically, can the post-edited LLM avoid shifts in the distribution of hidden representations? • RQ4: Can the performance of baseline methods be significantly improved with a single line of code in AlphaEdit (i.e., the code for projection)?",
+   "does": "Organizes the experiments as four research questions, each a broad question followed by a sharper yes/no version. Each question maps to a claim from the introduction, and the subsection titles reuse the RQ labels."
+  },
+  {
+   "move": "E-MAIN",
+   "where": "Sec 4.2 (RQ1), paragraph 1 and Obs 1",
+   "text": "To evaluate the performance of different editing methods in terms of knowledge update and retention, we conducted sequential editing on three base LLMs using AlphaEdit and the baseline methods. Table 1 presents the results under a commonly used configuration for the sequential editing task, where 2,000 samples are randomly drawn from the dataset for updates, with 100 samples per edit (i.e., a batch size of 100). For additional experimental results, such as case studies of model outputs after editing, please refer to Appendix C. Based on Table 1, we can draw the following observations: • Obs 1: AlphaEdit achieves superior performance across nearly all metrics and base models. Specifically, in terms of Efficacy and Generalization metrics, AlphaEdit provides an average improvement of 12.54% and 16.78%, respectively, over the best baseline. On LLaMA3, these performance boosts are even more remarkable (i.e., 32.85% ↑ and 30.60% ↑). These gains arise from AlphaEdit’s ability to mitigate the trade-off between updating and preserving knowledge.",
+   "does": "Table commentary as a labeled observation: a one-line bold claim with a precise qualifier ('nearly all'), then averages against the best baseline, then the strongest case, then a one-sentence link back to the mechanism from the introduction."
+  },
+  {
+   "move": "E-MECH",
+   "where": "Sec 4.4 Hidden Representations Analysis (RQ3), paragraph 1",
+   "text": "As discussed in previous sections, current editing methods often cause post-edited LLMs to overfit to the updated knowledge, leading to a shift in the distribution of hidden representations. Hence, here we aim to empirically verify that AlphaEdit can prevent overfitting and avoid this distributional shift. To validate it, we conducted the following steps: (1) We randomly select 1,000 factual prompts and extract the hidden representations within pre-edited LLMs. (2) Subsequently, we performed 2,000 sequential edits on the LLMs and recomputed these hidden representation. (3) Finally, we used t-SNE (Van der Maaten & Hinton, 2008) to visualize the hidden representation before and after editing. Figure 5 exhibits them and their marginal distribution curves.",
+   "does": "Restates the mechanism claimed earlier, then tests that intermediate quantity directly with a numbered three-step protocol. Measuring the hypothesized cause, beyond the end metric, is what makes the explanation checkable."
+  },
+  {
+   "move": "E-CONTROL",
+   "where": "Sec 4.5 Performance Improvements of Baseline Methods (RQ4)",
+   "text": "We conclude by evaluating whether integrating AlphaEdit’s projection strategy can comprehensively enhance current editing methods. To achieve this, we add one line of code from AlphaEdit (the code for projection) to baselines and measure their performance before and after the addition. Following previous works (Meng et al., 2023), we analyze (1) the average performance across all editing samples, (2) the performance on editing samples involving specific semantics and (3) the general capability of post-edited LLMs. Results are shown in Figure 6, 7 (a), and 7 (b), respectively. Note that in Figure 7 (a), the y-axis represents the knowledge belonging to different semantic categories. For instance, the labeled “language” indicates the knowledge instances related to language. Detailed experimental settings can be found in Appendix C.4. The results show that: • Obs 7: AlphaEdit seamlessly integrates with other model editing methods, significantly boosting their overall performance. The optimized baselines show an average improvement of 28.24% on editing capability and 42.65% on general capability, underscoring the substantial potential and broad applicability of the null-space projection in enhancing model editing methods.",
+   "does": "Isolates the single component by adding it to other methods and measuring before and after, which attributes the gain to that component and away from the rest of the pipeline. Three numbered analyses are mapped one-to-one to figure panels."
+  },
+  {
+   "move": "LIMIT",
+   "where": "Sec 6 Limitations & Future Discussion",
+   "text": "While AlphaEdit demonstrates the capability to edit knowledge with minimal performance degradation, we also recognize its limitations. Concretely, its applicability to multi-modal LLMs (Achiam et al., 2023) and large reasoning models (Liu et al., 2024a; Wang et al., 2025a) remains unexplored. Hence, future research could focus on extending AlphaEdit to a broader range of base LLMs. Furthermore, the superior performance of null-space projection in balancing knowledge updates and preservation suggests its potential for broader applications. Especially, it could enhance specific LLM capabilities — such as biochemistry (Liu et al., 2024b), mathematics (Shao et al., 2024), or safety (Wang et al., 2025b) — without degrading other abilities. These avenues present exciting opportunities to improve both the applicability and scalability of AlphaEdit and null space projection.",
+   "does": "Names untested model families as the limitation, converts it into a future direction, then generalizes the core mechanism to other settings with named examples. The limitation is framed as scope left untested, which is honest without undercutting the results."
+  },
+  {
+   "move": "CONCL",
+   "where": "Sec 7 Conclusion",
+   "text": "In this work, we introduced AlphaEdit, a novel model editing method to address a critical challenge in current approaches — the trade-off between knowledge update and preservation — with only a single line of code. Specifically, AlphaEdit minimizes disruption to the preserved knowledge by projecting parameter perturbations onto the null space of its key matrices, allowing the model to focus solely on knowledge update. Extensive experiments on multiple base LLMs, including LLaMA3, GPT-2 XL, and GPT-J, demonstrate that AlphaEdit significantly enhances the performance of existing model editing methods, delivering an average improvement of 36.7% in editing capabilities.",
+   "does": "Three-sentence conclusion: the problem named inside dashes, the mechanism in one sentence, the evidence with its headline number. Repeating the paper's key phrase ('a single line of code') ties the end to the abstract."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 1 caption",
+   "text": "Figure 1: Comparison between the current methods and AlphaEdit. (a) and (d) exhibit the objectives, where $\\lambda$ is the coefficient to keep balance between $e_0$ and $e_1$ in the objective; (b) and (e) show the distributions of hidden representations after dimensionality reduction within the pre-edited and post-edited LLaMA3, respectively; (c) depicts the output of the post-edited LLaMA3. Best viewed in color.",
+   "does": "Teaser-figure caption that pairs panels across the two rows (a with d, b with e), so the reader compares old and new along the same dimension. Panel letters carry the structure."
+  },
+  {
+   "move": "CAP-FIG",
+   "where": "Figure 5 caption",
+   "text": "Figure 5: The distribution of hidden representations of pre-edited and post-edited LLMs after dimensionality reduction. The top and right curve graphs display the marginal distributions for two reduced dimensions, where AlphaEdit consistently exhibits minimal shift. Best viewed in color.",
+   "does": "States what is plotted, explains the less obvious plot elements (the marginal curves), and embeds the takeaway in the same sentence."
+  }
+ ]
+}
