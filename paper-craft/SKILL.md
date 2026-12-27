@@ -25,8 +25,10 @@ Fixing word choice cures neither. Both are repaired by deciding the paragraph's 
 | Decide the claim, narrative, title, section plan, or what experiments the claims need | `reference/story.md` | record the result in `PAPER_STATE.md` |
 | Draft any paragraph or section | `reference/prose.md`, then the recipe for your move in `reference/moves.md` | open `library/passages/<CODE>.md`, pick 2 or 3 passages from different papers in the index at its top, and read only those |
 | Revise, polish, or de-AI existing text | `reference/revise.md`, `reference/prose.md` | diagnose before editing |
+| Put new numbers in, answer "is this good?", continue an approved style, shorten, or update the introduction after the body changed | `reference/revise.md`, section 4 | |
 | Make or restyle a figure, diagram, or table | `reference/figures.md` | open the matching reference image in `library/figures/` and use `scripts/paperfig.py` |
 | Check a draft before the author or a reviewer reads it | `reference/review.md` | run the skim test |
+| List open experiments or problems for a co-author | `reference/review.md`, section 6 | |
 | See how an award paper handled a structure or move | `library/README.md` | |
 
 ## Drafting loop
@@ -54,7 +56,7 @@ Before and after examples for each step are in `reference/prose.md`. Read them o
 
 ## Tools
 
-Run with `python3 /home/zzh/.claude/skills/paper-craft/scripts/<name>`.
+Run with `python3 <this skill's directory>/scripts/<name>`. On Windows use `py -3`, because `python3` may open the Microsoft Store and print nothing, which looks like a clean result.
 
 | Script | Use |
 |---|---|
@@ -78,7 +80,8 @@ Run with `python3 /home/zzh/.claude/skills/paper-craft/scripts/<name>`.
 | Swapping a flagged word for a synonym | Rewrite the sentence around the fact the word was standing in for |
 | Giving every fact its own sentence | Rank, then link |
 | Writing to a formula: connectives added to unrelated facts, every paragraph in the same rhythm, sentences sized to a number | Sentence form follows from the content. Go back to the point and the relations between the facts |
-| A results paragraph that walks the table | Takeaway, the two or three numbers that prove it, the exception, the meaning |
+| A results paragraph that walks the table | Takeaway, the two or three numbers that prove it, the range, the meaning |
+| A method paragraph that names a library, a size, or a threshold | Define the component by what it does, and name the implementation once at the end (M-LEVEL in `reference/moves.md`) |
 | Lead-ins that are labels (`Main results.`) on paragraphs that report findings | Make the lead-in the finding |
 | Supplying a plausible reason or number the author did not give | `% TODO(author)` |
 | Rewriting a paragraph that only needed one sentence moved | Diagnose first (`reference/revise.md`) |

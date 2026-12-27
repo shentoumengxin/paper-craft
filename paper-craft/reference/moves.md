@@ -8,8 +8,8 @@ The examples below are invented and cover unrelated topics on purpose. Copy the 
 
 - Front matter: ABS, I-OPEN, I-GAP, I-INSIGHT, I-CONTRIB, SCOPE
 - Setup: SETUP, DEF
-- Method: M-MOTIV, M-EQ, M-REMARK
-- Experiments: E-SETUP, E-MAIN, E-CONTROL, E-MECH, E-EXCEPT
+- Method: M-LEVEL, M-MOTIV, M-EQ, M-REMARK
+- Experiments: E-SETUP, E-MAIN, E-FINDING, E-CONTROL, E-MECH, E-EXCEPT
 - Back matter: RW, LIMIT, CONCL
 - Connective tissue: CAP-FIG, CAP-TAB, headings and lead-ins, TRANS, PLAIN
 
@@ -57,6 +57,12 @@ Job: deliver the answer to the gap.
 
 Shape: a short sentence that states the finding in plain words → the key evidence in one sentence → the name of the concept, if you coin one → what this lets you do (the method), as a consequence of the finding.
 
+The key-insight sentence says who does what to what, and what follows. A sentence that only gives the idea a name postpones it. Right after it comes the consequence that a skeptic would not expect, often an "even if".
+
+> *Before.* Our key insight is that label agreement is a pruning surface.
+>
+> *After.* Our key insight is that a pruning method can discard label noise by asking whether similar examples agree. Even if it misjudges some hard examples, it loses only a few clean images, whereas ranking by loss keeps the noise.
+
 The method arrives as a consequence. "Because the failure comes from A, fixing A should fix it. We do so by..." When the method has its own paragraph, this one ends on the finding or on the name.
 
 > We measure it, and find that pruning selects the noise. [evidence sentence] We call this effect \emph{noise concentration}. Because the effect arises from ranking by a single difficulty score, it disappears when the score is computed against a small trusted subset, which is the basis of our method.
@@ -101,6 +107,27 @@ After naming, use exactly that term every time. Record it in `PAPER_STATE.md`.
 
 ## Method
 
+### M-LEVEL — the method stands above its implementation
+
+Job: make the idea the contribution, so that a reviewer who dislikes one implementation has not touched the method.
+
+Shape: what the component must achieve and why the obvious ways fall short → the component, defined in words by what it does → why that is enough → **one** closing sentence that names the implementation and points to the appendix.
+
+M-LEVEL sets the shape of the whole subsection, and M-MOTIV its opening. There is no passage file for this code, so read `M-MOTIV.md`.
+
+Everything that belongs to the implementation goes to the appendix: the named algorithm or library, sizes, thresholds, data layout, worked code. A condition in symbols stays inline unless later text cites it by number.
+
+When the implementation gives less than the definition promises (an approximation, a tolerance, a sample), the definition states the weaker promise in words: "finds most mislabeled examples", not "finds the mislabeled examples".
+
+Two tests before you hand it over:
+
+- **Swap.** Replace the implementation with a different one. Every sentence before the closing sentence is still true.
+- **Role.** For each property or concept, name the later argument that uses it. One with no such argument leaves the paragraph and is named in the handover note. Properties that pass appear inside the argument, not as a numbered list.
+
+> *Before.* We embed each image with CLIP ViT-L/14, store the 768-dimensional vectors in an index with 4096 lists, and mark an image as mislabeled when fewer than 3 of its 10 nearest neighbors share its label. The score is (1) bounded, (2) symmetric, and (3) parallelizable.
+>
+> *After.* A mislabeled example and a hard one both produce high loss, but only the mislabeled one disagrees with the examples that resemble it. We therefore score an example by how far its label departs from the labels of its neighbors. Any representation that places similar examples together can supply the neighbors, and Appendix B describes ours.
+
 ### M-MOTIV — why this component exists
 
 Job: make the design look like the consequence of an obstacle.
@@ -110,6 +137,12 @@ Shape: **obstacle** (what goes wrong without the component, with evidence or a p
 > A single difficulty score cannot separate hard examples from mislabeled ones, since both produce high loss (Section~3). A usable score must therefore draw on a signal that differs between the two. Label noise supplies one: a mislabeled example disagrees with its nearest clean neighbors, while a hard example does not. We score each example by this disagreement.
 
 Failure: opening with "We propose a module that...". The reader does not yet know why a module is needed.
+
+Motivate each need once. When an earlier section already gave the need (a list of requirements, the threat model), the opening sentence is the action plus a pointer to that section, and the paragraph goes straight to what is done.
+
+> *Before.* Label noise harms training, and classes differ in how noisy they are. A pruning method therefore needs to know the noise rate of each class. We estimate it from a small relabeled sample.
+>
+> *After.* We estimate the noise rate of each class (Section 3.2) from a small relabeled sample.
 
 ### M-EQ — the equation sandwich
 
@@ -145,7 +178,17 @@ This is the one place where short labelled items serve the reader better than co
 
 Job: tell the reader what the table shows that they should remember. The table already holds the numbers.
 
-Shape: **takeaway** as a bold lead-in sentence → the comparison that proves it, with two or three numbers and the table pointer → the **exception** or weakest case, with its cause → what the result means for the paper's claim.
+Shape: **takeaway** as a bold lead-in sentence → the comparison that proves it, with two or three numbers and the table pointer → the **range** across models or datasets, weakest case included → what the result means for the paper's claim.
+
+The weakest case is a number like the others. Give it as the low end of the range, in the same sentence as the high end. The table must show its interval; if the interval is missing there, add it to the table. Tell the author when that interval includes zero. The weakest case gets a sentence of its own when you know its cause (E-EXCEPT). The lead-in claims only what holds with the weakest case included, so "every model" becomes "the four models together" when one model does not move.
+
+> *Before.* The gain is not equal across architectures. ResNet-18 is the exception: it gains only 0.8 points, with an interval that includes zero, so we do not claim a gain for it.
+>
+> *After.* The gain ranges from 0.8 points on ResNet-18 to 4.1 on ViT-B (Table 2).
+
+Each statistic appears once. Where the table has the interval, the text gives the effect alone. Write a share as a percentage alone, without the count beside it.
+
+A number the author has not verified stays out of the claim. Put a visible placeholder in the draft (`\textcolor{red}{[medical images: being checked]}`) at the end of the paragraph, without the value, and tell the author that the result is reported once it is verified, whichever way it comes out.
 
 This follows the order Why, Trends, Exceptions, Recap. Report differences and ratios when the claim is about a difference. Always say what a number is compared against.
 
@@ -154,6 +197,18 @@ See worked example 2 in `prose.md`.
 Failure: walking through the table row by row. If the paragraph would still be true with the table deleted and every number kept, it is a transcript.
 
 When the exception's numbers are not in the table under discussion, give them in the sentence and leave `% TODO(author): pointer to the per-setting table or appendix`.
+
+### E-FINDING — a highlighted finding
+
+Job: give the reviewer the one result per research question worth retelling.
+
+Shape: the box holds one or two sentences in everyday words: what was observed that a reader would not have guessed → what it says about the paper's mechanism. The paragraph below the box holds the numbers: what the reader would expect if the mechanism were wrong → what happened instead.
+
+The headline effect belongs to the main results paragraph (E-MAIN), and the box is for the result beyond it. When the research question has only this one paragraph, the headline is its lead-in. A reader who opens the paper at the box understands every word in it. There is no passage file for this code, so read `E-MECH.md`.
+
+> *Before.* \textbf{Finding 1.} Pruning by agreement improves accuracy by 4.1 points ($p=0.002$), including on classes the filter never modified.
+>
+> *After.* \textbf{Finding 1.} Removing noise from one class also helps the classes that had none. The classes share features, and the noise had damaged those.
 
 ### E-CONTROL — ruling out an alternative explanation
 

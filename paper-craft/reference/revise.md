@@ -42,7 +42,27 @@ A fact never leaves a paragraph silently. When a fact belongs in another section
 
 A word the lint flags may be carrying the author's claim. Scope words (only, exclusively, all, never) state how far a claim reaches. Keep the word, and when the scope looks too wide for the evidence, ask the author for a citation or a narrower claim.
 
-## 4. What to return
+## 4. Requests that are not a revision
+
+These have their own return format, given with each request. Section 5 does not apply to them.
+
+**"Put the new numbers in."** The words belong to the author, so the edit is to numbers only.
+
+1. Replace every number, including numbers written as words ("twice" becomes "1.6 times").
+2. Where the new numbers make a sentence false, keep the author's words, insert the numbers, and wrap the sentence in a visible mark such as `\textcolor{red}{[...]}`.
+3. In the message, list each marked sentence with the reason and one proposed wording. The author chooses. A new data point that the old sentence has no place for goes into the proposed wording.
+
+> "The gain grows with the keep rate, from 1.2 points at 30\% to 3.4 at 70\%", when the new values are 2.0 and 1.7 → `\textcolor{red}{[The gain grows with the keep rate, from 2.0 points at 30\% to 1.7 at 70\%.]}`, and in the message: "No longer grows. Proposed: *The gain is similar at both keep rates (2.0 and 1.7 points).*"
+
+**"Is this sentence good?" or "What should change?"** Answer first: yes or no, and the reason in one or two sentences. Then give the wording you recommend and every other place that has to change with it. The file stays as it is until the author agrees.
+
+**"Continue the way this paragraph is written."** Take from the approved passage its level of detail, its density, its vocabulary, and the habit of giving a reason before a step. Choose the opening from what the new passage has to say (see M-MOTIV in `moves.md` for a need that was already given). A reader who sees both passages finds no sentence frame used twice.
+
+**"This is too long."** Cut in this order, and name what you cut: what the next section says again; steps of the implementation; remarks about scope that answer a question nobody has asked yet; the sentence that sums up the paragraph. Material worth keeping goes to an appendix pool file.
+
+**"The body has changed, so update the introduction."** The settled body decides. Follow its chain of reasoning and its words, and drop every name that the body does not use.
+
+## 5. What to return
 
 1. **Diagnosis**, one or two sentences, naming the level.
 2. **Revised text**, ready to paste.
@@ -53,7 +73,7 @@ Match the language of the log to the language the author is using with you.
 
 When the author asks for a narrower deliverable (for example a file with the paragraph and a change log), keep all four parts and fold the diagnosis and the questions into the log, diagnosis first.
 
-## 5. Worked example: a flat paragraph with a buried point
+## 6. Worked example: a flat paragraph with a buried point
 
 Original:
 
@@ -67,7 +87,7 @@ Revised:
 
 Log: stated the takeaway as a lead-in, which the paper's other result paragraphs also use; joined the three ablation numbers into one comparison; moved datasets and seeds into the table pointer; kept all numbers. The author had asked for restructuring, so "The disagreement score is computed from 500 trusted examples" moved out to the method section. For the author: confirm that sentence already appears there.
 
-## 6. Worked example: knowing when to stop
+## 7. Worked example: knowing when to stop
 
 Original:
 

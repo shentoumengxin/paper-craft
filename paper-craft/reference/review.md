@@ -7,7 +7,7 @@ Three checks, cheapest first. Each one simulates a reader, because the writer ca
 A reviewer forms a first opinion from the title, headings, bold lead-ins, and captions. That view alone should carry the argument.
 
 ```bash
-python3 /home/zzh/.claude/skills/paper-craft/scripts/skim.py main.tex     # follows \input and \include
+python3 <skill directory>/scripts/skim.py main.tex     # follows \input and \include
 ```
 
 Read the printed skim view and answer from it alone: What is the question? What is the mechanism or method? What is the main result? What did the controls show? Every answer you cannot give marks a heading or lead-in that is a label where it should be a claim.
@@ -73,3 +73,19 @@ Answer each with a location in the paper. "Not addressed" is an acceptable answe
 ## 5. Report format
 
 Return a short list ordered by how much each item threatens acceptance. For each: what is wrong, where, and the smallest fix (rewrite, add a pointer, weaken the claim, or run an experiment). Mark which items are the author's decision.
+
+## 6. A list of open problems for a co-author
+
+Someone who has not read the draft should be able to act on each item. Order the items by how much they threaten a claim. Every item has these five parts:
+
+| Part | Content |
+|---|---|
+| Problem | what is missing or inconsistent, with the location |
+| Claim at stake | the sentence in the paper that depends on it, or `[sentence, section]` for the author to fill in when you do not have the paper |
+| Kind of work | send a file, recompute from existing logs, run again, or decide |
+| What to deliver | the exact table, file, or setting, with the version and the baseline |
+| What each outcome means | if the result is A, the claim stays; if it is B, the claim changes to ... |
+
+The last part is written before the result is known, so the claim follows the result and not the other way round.
+
+> **The gain on unseen classes rests on an older checkpoint.** *Claim:* "The gain carries over to unseen classes" (Section 5.2). *Work:* run again, about 40 runs. *Deliver:* accuracy on the 20 unseen classes with the final model, against random pruning at the same keep rate. *Outcomes:* a similar gain keeps the sentence; no gain limits it to the training classes.

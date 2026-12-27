@@ -106,7 +106,7 @@ Tables:
 
 - `booktabs` rules only (`\toprule`, `\midrule`, `\bottomrule`), no vertical lines.
 - State the direction of each metric in the header (↑ or ↓) and the unit once.
-- Bold the best value per column, and say so in the caption. Report spread (standard deviation or a confidence interval) wherever runs were repeated.
+- Bold the best value per column, and say so in the caption. Report spread (standard deviation or a confidence interval) in the main results table. An ablation or secondary table shows the effect alone, and its spread goes to an appendix table that the text points to.
 - Group rows by meaning with a `\midrule`, put the paper's method last in its group, and order columns in the order the text discusses them.
 - A table that the text discusses only through one comparison should probably be a figure. A figure whose exact values matter should probably be a table.
 
