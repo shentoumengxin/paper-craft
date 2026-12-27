@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 .DS_Store
 .hook-off
+node_modules/
+.venv/
+
+# Figures cropped from papers stay on each machine
+scientific-figure-design/gallery/images/
+scientific-figure-design/gallery/sheets/

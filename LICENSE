@@ -26,3 +26,7 @@ and study. See `paper-craft/library/papers.md` for the full list of source
 papers with venue and title, and `paper-craft/library/README.md` for how the
 excerpts are meant to be used. These excerpts remain the copyright of their
 respective authors; this license does not extend to them.
+
+The fonts in `scientific-figure-design/scripts/fonts/` keep their own licenses,
+included in that folder. Figures that `harvest_figures.py` crops from papers
+remain the copyright of their respective authors.

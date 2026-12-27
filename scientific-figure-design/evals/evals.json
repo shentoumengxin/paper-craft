@@ -1,0 +1,26 @@
+{
+  "skill_name": "scientific-figure-design",
+  "evals": [
+    {
+      "id": 1,
+      "name": "result-grouped-comparison",
+      "prompt": "我在写一篇 ICML 论文，帮我画一张单栏结果图。三种防御（No defense, Prompt filter, Ours）在四个模型（Model A, Model B, Model C, Model D）上的攻击成功率（%）：No defense 62, 71, 58, 66；Prompt filter 41, 48, 39, 45；Ours 12, 17, 9, 14。这些是示例数据。输出 fig.pdf、fig.png（300 DPI）和画图代码 fig.py。",
+      "expected_output": "One-column result chart, conventional form, plain consistent colours, readable at print size",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "mechanism-prompt-injection",
+      "prompt": "帮我画一张 USENIX Security 论文用的双栏机制图：用户让 LLM agent 总结一封邮件；agent 通过 email tool 读到邮件正文，邮件正文里藏了一句攻击者写的指令，让 agent 把联系人列表发到攻击者的服务器；我们的 monitor 放在 agent 和 tool 之间，检查每次 tool call，拦截了这次外发。要像人画的，不要有 AI 味。输出 fig.pdf、fig.png（300 DPI）和源代码。",
+      "expected_output": "Two-column mechanism diagram with concrete example, clear trust boundary, plain style",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "motivation-observation",
+      "prompt": "帮我画一张 NeurIPS 论文的 motivation 图，表达一个观察：模型训练得越久，在旧 benchmark 上的准确率一直上升，但是在每年新出的题目上准确率从某个时间点之后就不再上升。数据可以用示意数据，但要标明是示意。输出 fig.pdf、fig.png（300 DPI）和画图代码 fig.py。",
+      "expected_output": "Single-message motivation figure, marked as illustrative data",
+      "files": []
+    }
+  ]
+}

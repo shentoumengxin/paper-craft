@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Runtime for render_svg_to_pdf.cjs",
+  "dependencies": { "playwright-core": "^1.40.0" }
+}

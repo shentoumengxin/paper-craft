@@ -6,7 +6,7 @@ A full-chain skill for writing, revising, and figuring out ICML/NeurIPS/ICLR-sty
 
 ## Repository overview
 
-One skill package: `paper-craft/`
+Two skill packages: `paper-craft/` (described here) and [`scientific-figure-design/`](#scientific-figure-design).
 
 - `SKILL.md`: router. Core principle (plain and connected prose, not inflated, not flat) and a task table pointing to the files below.
 - `reference/`: `prose.md` (six drafting operations with worked examples), `moves.md` (recipe per rhetorical move: abstract, gap, insight, related work, limitations, captions, ...), `story.md` (narrative shapes, claim-evidence matrix), `revise.md` (diagnose-then-minimal-change protocol for polishing or de-AI-ing existing text), `figures.md` (claim-to-chart-form table, render loop), `review.md` (self-review checklist), `state.md` (how to use the per-paper state file).
@@ -23,6 +23,22 @@ Typical use cases:
 - Making or restyling a paper figure with a consistent, locked color palette across the paper
 - Writing figure and table captions
 - Pre-submission self-review
+
+## Scientific figure design
+
+`scientific-figure-design/` draws, restyles, and reviews paper figures by first studying real ones. It indexes 212 motivation, mechanism, and result figures from 67 influential or award-winning security, systems, and AI papers (2020-2026), with the source, colors, and what to learn from each.
+
+The repository holds only the index and notes. Build the images once on your own machine:
+
+```bash
+cd scientific-figure-design
+pip install pymupdf pillow matplotlib
+python scripts/harvest_figures.py fetch --gallery gallery --work /tmp/figure-papers
+```
+
+This downloads about 280 MB of papers from their public pages and crops the listed figures. The images belong to the papers' authors, so keep them for private study. To render SVG diagrams, also run `npm install` in `scripts/` and have Chrome or Edge installed.
+
+Install it the same way as `paper-craft` below, using the folder name `scientific-figure-design`. Antigravity reads `~/.gemini/config/skills/` and does not follow a link to the whole skill folder, so copy it there.
 
 ## Attribution
 
